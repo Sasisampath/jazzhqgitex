@@ -1,0 +1,347 @@
+[
+ {
+  "sourceId": "146735",
+  "name": "aconnic",
+  "booth": "H35-B66-1",
+  "description": "aconnic helps companies to build and run better communication networks – secure – energy efficient – sustainable.",
+  "categories": [
+   "IT Security",
+   "Network Systems",
+   "Security Systems",
+   "Software and Services",
+   "Telecommunication Systems"
+  ],
+  "plan": {
+   "x": 374,
+   "y": 1714,
+   "w": 160,
+   "h": 37
+  },
+  "website": "https://www.aconnic.com"
+ },
+ {
+  "sourceId": "146738",
+  "name": "Adtran Networks SE",
+  "booth": "H35-C40",
+  "description": "Adtran has the industry’s most comprehensive toolbox empowering operators to build converged infrastructure from customer premises to the metro core",
+  "categories": [
+   "Mobile Communication Systems",
+   "Network Systems",
+   "Software and Services",
+   "Telecommunication and Internet Services",
+   "Telecommunication Systems"
+  ],
+  "plan": {
+   "x": 150,
+   "y": 1051,
+   "w": 122,
+   "h": 155
+  },
+  "website": "https://www.adtran.com"
+ },
+ {
+  "sourceId": "146741",
+  "name": "AlgoMinds GmbH",
+  "booth": "H35-B66-2",
+  "description": "AlgoMinds helps governments and enterprises protect technology investments, reduce vendor and delivery risks, and make better decisions through independent AI-assisted assessments.",
+  "categories": [
+   "Business Management Solutions",
+   "E-Government",
+   "Enterprise Applications & Solutions",
+   "IT Services and Consulting",
+   "Software and Services"
+  ],
+  "plan": {
+   "x": 375,
+   "y": 1752,
+   "w": 159,
+   "h": 33
+  },
+  "website": "https://www.algominds.de"
+ },
+ {
+  "sourceId": "146744",
+  "name": "astTECS GmbH",
+  "booth": "H35-B65",
+  "description": "astTECS, an industry leader in AI-powered unified communication, delivers AI IP PBX, Call Center Solutions, AI Bots and IP PA Systems, backed by 24/7 global support.",
+  "categories": [
+   "Enterprise Applications & Solutions",
+   "Software and Services",
+   "Telecommunication Systems"
+  ],
+  "plan": {
+   "x": 415,
+   "y": 1596,
+   "w": 117,
+   "h": 116
+  },
+  "website": "https://www.asttecs.com"
+ },
+ {
+  "sourceId": "146786",
+  "name": "BeeGFS.io | ThinkParQ GmbH",
+  "booth": "H35-B64",
+  "description": "BeeGFS delivers high-performance parallel storage built for organizations that demand both extreme performance and uncompromising control.",
+  "categories": [
+   "Software and Services"
+  ],
+  "plan": {
+   "x": 415,
+   "y": 1474,
+   "w": 117,
+   "h": 120
+  },
+  "website": "https://www.beegfs.io"
+ },
+ {
+  "sourceId": "146747",
+  "name": "DastN GmbH",
+  "booth": "H35-B66-3",
+  "description": "Moving to Germany? DastN GmbH, Berlin, makes your move easier, from the Opportunity Card to work or starting your own business. Employers and agencies welcome.",
+  "categories": [
+   "Business Management Solutions",
+   "Complete Solutions"
+  ],
+  "plan": {
+   "x": 376,
+   "y": 1785,
+   "w": 159,
+   "h": 29
+  },
+  "website": "https://www.dastn.com"
+ },
+ {
+  "sourceId": "146750",
+  "name": "DS DeepSource GmbH",
+  "booth": "H35-B66-4",
+  "description": "DeepSource is your premier partner for comprehensive IT and AI services. We excel in connecting businesses with top-tier multilingual talent, specializing in Information Technology and Artificial Intelligence.",
+  "categories": [
+   "IT Services and Consulting",
+   "Software and Services"
+  ],
+  "plan": {
+   "x": 376,
+   "y": 1815,
+   "w": 159,
+   "h": 29
+  },
+  "website": "http://www.deepsource.ai"
+ },
+ {
+  "sourceId": "146753",
+  "name": "FaMe GmbH",
+  "booth": "H35-B66-5",
+  "description": "FaMe® system includes CAFM, CRES, CMMS, EAM, IWMS, EMS, BIM, VR/AR, GIS, and ESG functions. The FaMe® A.I. optimizes the operation automatically.",
+  "categories": [
+   "IT Services and Consulting",
+   "Software and Services"
+  ],
+  "plan": {
+   "x": 376,
+   "y": 1844,
+   "w": 158,
+   "h": 33
+  },
+  "website": "http://www.fame.de"
+ },
+ {
+  "sourceId": "147695",
+  "name": "Germany Trade & Invest (GTAI)",
+  "booth": "H35-B67",
+  "description": "Germany Trade & Invest (GTAI) is Germany’s international economic promotion agency, supporting German companies abroad and helping foreign firms establish in Germany.",
+  "categories": [
+   "Software and Services"
+  ],
+  "plan": {
+   "x": 176,
+   "y": 1772,
+   "w": 196,
+   "h": 99
+  },
+  "website": "https://www.gtai.de"
+ },
+ {
+  "sourceId": "146756",
+  "name": "JO Software Engineering GmbH",
+  "booth": "H35-B62",
+  "description": "JO Software is a German software specialist with over 30 years of expertise in fiber network management. Its flagship solution cableScout is trusted by over 500 customers worldwide",
+  "categories": [
+   "Business Management Solutions",
+   "IT Security",
+   "Network Computing Software and Components",
+   "Software and Services"
+  ],
+  "plan": {
+   "x": 9,
+   "y": 1314,
+   "w": 158,
+   "h": 198
+  },
+  "website": "https://www.josoftware.de"
+ },
+ {
+  "sourceId": "146759",
+  "name": "Last Mile Semiconductor GmbH",
+  "booth": "H35-C42",
+  "description": "Fabless chip design house building a physical AI platform on NR+: AI compute, quantum-safe security and licence-free 1.9 GHz connectivity on one chip for critical infrastructure.",
+  "categories": [
+   "Indoor Digitization",
+   "IT Security",
+   "Network Computing Software and Components",
+   "Network Systems",
+   "Telecommunication Systems"
+  ],
+  "plan": {
+   "x": 155,
+   "y": 806,
+   "w": 113,
+   "h": 124
+  },
+  "website": "https://www.lm-semi.com"
+ },
+ {
+  "sourceId": "146762",
+  "name": "Lawo AG",
+  "booth": "H35-C44",
+  "description": "Lawo is a trusted global technology partner delivering mission-critical solutions for governments, municipalities, corporate enterprises, and professional media operations.",
+  "categories": [
+   "Complete Solutions",
+   "Network Computing Software and Components",
+   "Network Systems",
+   "Software and Services"
+  ],
+  "plan": {
+   "x": 273,
+   "y": 646,
+   "w": 120,
+   "h": 117
+  },
+  "website": "https://www.lawo.com"
+ },
+ {
+  "sourceId": "146765",
+  "name": "Mena3D GmbH",
+  "booth": "H35-C43",
+  "description": "MENA3D delivers geospatial and metrology solutions for surveying, 3D scanning, UAV mapping, GIS, BIM, inspection, and quality control across MENA and Europe.",
+  "categories": [
+   "Complete Solutions"
+  ],
+  "plan": {
+   "x": 155,
+   "y": 646,
+   "w": 113,
+   "h": 156
+  },
+  "website": "https://www.mena3d.com"
+ },
+ {
+  "sourceId": "146768",
+  "name": "NEOX NETWORKS GmbH",
+  "booth": "H35-C41",
+  "description": "NEOX NETWORKS GmbH, based in Germany, is an innovative manufacturer of network solutions specialising in network visibility, observability, monitoring and security.",
+  "categories": [
+   "Banking Technology and Financial Services",
+   "IT Equipment and Systems",
+   "IT Security",
+   "Network Systems",
+   "Telecommunication Systems"
+  ],
+  "plan": {
+   "x": 152,
+   "y": 929,
+   "w": 116,
+   "h": 117
+  },
+  "website": "https://www.neoxnetworks.com"
+ },
+ {
+  "sourceId": "146771",
+  "name": "Nextcloud GmbH",
+  "booth": "H35-B60",
+  "description": "Nextcloud is an open-source platform for secure collaboration, helping organizations achieve data sovereignty with self-hosted productivity tools.",
+  "categories": [
+   "Business Management Solutions",
+   "Enterprise Applications & Solutions",
+   "Security Systems",
+   "Software and Services"
+  ],
+  "plan": {
+   "x": 9,
+   "y": 1699,
+   "w": 159,
+   "h": 172
+  },
+  "website": "https://nextcloud.com"
+ },
+ {
+  "sourceId": "146774",
+  "name": "Premium-Line Systems GmbH",
+  "booth": "H35-C46",
+  "description": "Premium-Line Systems GmbH is part of a global manufacturing group with more than 20 years of experience in the field of networking market.",
+  "categories": [
+   "Complete Solutions",
+   "IT Equipment and Systems",
+   "Network Systems",
+   "Telecommunication Systems"
+  ],
+  "plan": {
+   "x": 273,
+   "y": 889,
+   "w": 119,
+   "h": 317
+  },
+  "website": "https://www.premiumline-cabling.com"
+ },
+ {
+  "sourceId": "146777",
+  "name": "Quadro Consulting GmbH",
+  "booth": "H35-C45",
+  "description": "Quadro Consulting delivers software development, dedicated IT teams, legacy modernization, cybersecurity, AI integration, cloud solutions and IT consulting.",
+  "categories": [
+   "IT Security",
+   "IT Services and Consulting",
+   "Software and Services"
+  ],
+  "plan": {
+   "x": 271,
+   "y": 770,
+   "w": 118,
+   "h": 113
+  },
+  "website": "https://www.quadro-consulting.com"
+ },
+ {
+  "sourceId": "146780",
+  "name": "Rosenberger Asia Pacific Electronic Co., Ltd.",
+  "booth": "H35-B61",
+  "description": "A global leader providing RF, fiber optic & high-voltage connectivity solutions for telecommunications, auto, medical, industrial, data center and semicon & test.",
+  "categories": [
+   "Mobile Communication Systems",
+   "Network Systems",
+   "Telecommunication Systems"
+  ],
+  "plan": {
+   "x": 13,
+   "y": 1516,
+   "w": 154,
+   "h": 182
+  },
+  "website": "https://www.rosenbergerap.com"
+ },
+ {
+  "sourceId": "146783",
+  "name": "STULZ GmbH",
+  "booth": "H35-B63",
+  "description": "STULZ is a global provider of innovative, mission-critical cooling solutions with a network of more than 150 partners worldwide.",
+  "categories": [
+   "Cooling Solutions"
+  ],
+  "plan": {
+   "x": 172,
+   "y": 1318,
+   "w": 359,
+   "h": 150
+  },
+  "website": "https://www.stulz.com"
+ }
+]

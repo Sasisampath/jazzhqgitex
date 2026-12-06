@@ -1,36 +1,108 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# JazzHQ Navigator — Phase 1
 
-## Getting Started
+**Talk before you walk.** An immersive 3D trade-show world with a light product interface on top. First demo: the German Pavilion in Hall 35 at GITEX Global 2026.
 
-First, run the development server:
+This is a standalone local demo. It does not connect to the JazzHQ marketplace, PRM or any production service, holds no credentials, sends no visitor data anywhere and is not deployed.
+
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev -- --port 3200   # http://localhost:3200
+npm run lint
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`/` is the experience. `/lab` is an asset check page for characters and animation clips.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Controls: `WASD` or arrows to walk, `Shift` to run, `Space` to jump, drag to look, wheel or pinch to zoom, `E` or `Enter` to meet the exhibitor you are standing near. On touch devices a joystick and a run button appear, and the scene runs in a lighter mode.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## What is in the milestone
 
-## Learn More
+| Screen | Status |
+| --- | --- |
+| 01 Landing | Full-screen cinematic orbit of the hall, one "Enter exhibition" action, anonymous guest entry |
+| 02 Exhibition | Third-person character, modular stands, animated visitors and staff, mini-map, hall indicator, proximity prompts, 2D map toggle, search, category filters, zoom and reset |
+| 03 Exhibitor details | Side panel over the 3D world: booth, categories, description, source link, "Walk me there" |
+| 04 Membership | Demo join dialog, shown when a guest opens member-only research. Labelled as a demo; state lives in memory only |
+| 05 AI guide | Disclaimer gate (accept or decline), suggested questions, cited answers, shortlist, return to hall. Simulated guide, labelled as such |
+| 06 Shortlist and claim | Shortlist panel; claim request form that records a local "pending review" state and never grants verification |
 
-To learn more about Next.js, take a look at the following resources:
+Screenshots at 1440 px and 390 px are in `docs/screenshots/`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Data provenance
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Three tiers are kept apart in code and in the interface.
 
-## Deploy on Vercel
+1. **Verified event data** (`src/data/event.ts`): event name, dates (8–11 December 2026), venue (Expo City Dubai) and Hall 35 in the Industry 5.0 zone, read from the official GITEX venue map PDF.
+2. **Verified booth data** (`src/data/gitex-2026-german-pavilion.json`): 19 exhibitors with booth numbers, categories, descriptions, websites and floor-plan rectangles, taken from the public German Pavilion directory and floor plan at `gitex.german-pavilion.com` on 6 December 2026. Every exhibitor is `unclaimed`; nothing in the app can mark one verified.
+3. **Illustrative geometry** (`src/lib/layout.ts`, `src/components/world/*`): the metric scale, hall shell, stand heights, open sides, fit-out, furniture, neighbouring "ghost" stands and visitors. Booth positions and proportions follow the pavilion plan; everything else is a demonstration and is labelled so in the hall selector and the 2D map.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Rights to reuse the pavilion plan and directory content are **unconfirmed** (`event.rights`). Confirm them before any release outside internal review.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Architecture
+
+```
+src/app/                 routes (/, /lab), layout, brand tokens
+src/components/world/    R3F scene: Experience, Hall, Booths, Character, Player, Visitors, CameraRig
+src/components/hud/      interface layer: Landing, Hud, MiniMap, ExhibitorPanel, Dialogs, SidePanels, Map2D
+src/data/                verified event and booth data
+src/lib/layout.ts        plan pixels to world metres; illustrative layout decisions
+src/lib/store.ts         zustand UI state plus a mutable `live` object for per-frame values
+src/lib/adapters/        auth, guide, search: the only integration seams
+scripts/prepare-assets.mjs   builds public/models from the Quaternius source packs
+```
+
+Adapters to replace for production:
+
+- `adapters/auth.ts`: `DemoAuth`, in memory. Replace with the existing JazzHQ identity (SSO/OIDC). Do not build a second account system.
+- `adapters/guide.ts`: `SimulatedGuide`. Answers only from the exhibitor's public record with citations, and abstains on pricing, customers and anything else not in the source. Replace with a call to the external agent service; keep the disclaimer version and the abstain behaviour.
+- `adapters/search.ts`: Fuse.js keyword ranking. Guests search by name and booth; members search across descriptions and categories. Replace with the marketplace's semantic search.
+
+## Open-source components integrated
+
+| Component | Use | Licence |
+| --- | --- | --- |
+| three 0.187 | Renderer | MIT |
+| @react-three/fiber 9 | React renderer for three | MIT |
+| @react-three/drei 10 | Text, Environment, Instances, KeyboardControls, Edges | MIT |
+| @react-three/rapier 2 | Physics, colliders, camera raycast | MIT |
+| ecctrl 2 | Character controller, touch joystick and button | MIT |
+| Leaflet 1.9 | 2D map (CRS.Simple) | BSD-2-Clause |
+| Fuse.js 7 | Keyword search | Apache-2.0 |
+| zustand 5 | State | MIT |
+| shadcn/ui + Base UI | Dialog and form primitives | MIT |
+| lucide-react | Icons | ISC |
+| Tailwind CSS 4 | Styling | MIT |
+| Inter (fontsource) | Interface and in-world type | OFL-1.1 |
+| Quaternius Universal Base Characters | Player, staff and visitor meshes, hair | CC0 |
+| Quaternius Universal Animation Library | 12 clips: idle, walk, jog, sprint, talk, sit, jump, interact | CC0 |
+| glTF-Transform (dev) | Asset pipeline | MIT |
+
+Licence texts for the Quaternius packs are in `public/models/`.
+
+Evaluated and not used:
+
+- **pmndrs/react-three-next**: pinned to Next 14, React 18 and R3F 8, last updated in 2024. Its canvas-in-layout pattern was followed on a fresh Next 16 scaffold instead.
+- **swift502/Sketchbook**: archived; read as a reference for camera and character state handling only.
+- **react-leaflet**: Hippocratic licence, so Leaflet is used directly.
+
+Notes on the assets: the Quaternius base characters ship unclothed, so clothing is drawn by a small shader that colours tops, trousers and shoes from skin weights. Ecctrl 2 no longer follows the camera or reads keyboard input itself; `Player.tsx` and `CameraRig.tsx` do both.
+
+## Known limitations
+
+- One hall section only (the German Pavilion block of Hall 35). The hall selector lists nothing else.
+- Visitors walk fixed loops and do not avoid the player.
+- No automated tests yet. Lint, type check and production build pass; the flows were checked by hand and by scripted browser captures at 1440 px and 390 px.
+- Exhibitor logos are not used (no permission); stands show names in type.
+- Leva is installed but unused and can be removed.
+
+## Remaining integration dependencies
+
+1. Written permission to use the GITEX and German Pavilion plan, exhibitor names and descriptions.
+2. An official, measured hall plan to replace the illustrative scale and shell, and to add further halls.
+3. JazzHQ identity contract (SSO/OIDC) for `adapters/auth.ts`.
+4. Marketplace exhibitor IDs and a search endpoint for `adapters/search.ts`.
+5. The external AI agent service (endpoint, service-to-service auth, citation format, server-side disclaimer record) for `adapters/guide.ts`.
+6. Persistence for shortlists and a reviewed claim workflow with an audit trail.
+7. Approval and a target for any hosted preview.

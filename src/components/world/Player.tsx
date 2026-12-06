@@ -1,0 +1,112 @@
+"use client";
+
+import * as THREE from "three";
+import { useEffect, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import { useKeyboardControls } from "@react-three/drei";
+import { Ecctrl, type EcctrlHandle } from "ecctrl";
+import { useButtonStore, useJoystickStore } from "ecctrl/input";
+import { booths, SPAWN } from "@/lib/layout";
+import { live, useNav } from "@/lib/store";
+import { Character, PLAYER_OUTFIT, type CharacterHandle, type Clip } from "./Character";
+
+const fwd = new THREE.Vector3();
+
+export function Player() {
+  const ecctrl = useRef<EcctrlHandle>(null);
+  const model = useRef<CharacterHandle>(null);
+  const frame = useRef(0);
+  const interactSeen = useRef(0);
+  const [, keys] = useKeyboardControls();
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+      if (e.code === "KeyE" || e.code === "Enter") live.interact++;
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useFrame(() => {
+    const h = ecctrl.current;
+    if (!h?.body) return;
+    live.body = h.body;
+
+    // Ecctrl 2 takes input through setMovement; keyboard and touch are merged here.
+    const s0 = useNav.getState();
+    const typing = document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement;
+    const can = s0.phase === "explore" && s0.view === "3d" && !typing && s0.panel !== "join" && s0.panel !== "claim" && s0.panel !== "profile";
+    const k = keys() as Record<string, boolean>;
+    const joy = Object.values(useJoystickStore.getState().joysticks)[0];
+    const jx = can ? joy?.x ?? 0 : 0, jy = can ? joy?.y ?? 0 : 0;
+    h.setMovement({
+      forward: can && !!k.forward,
+      backward: can && !!k.backward,
+      leftward: can && !!k.leftward,
+      rightward: can && !!k.rightward,
+      run: can && (!!k.run || !!useButtonStore.getState().buttons?.run || Math.hypot(jx, jy) > 0.92),
+      jump: can && !!k.jump,
+      joystick: { x: jx, y: jy },
+    });
+
+    if (live.teleport) {
+      h.body.setTranslation({ x: live.teleport[0], y: 1.2, z: live.teleport[1] }, true);
+      h.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      live.teleport = null;
+    }
+
+    const p = h.currPos;
+    live.player.x = p.x;
+    live.player.z = p.z;
+    fwd.set(0, 0, 1).applyQuaternion(h.currQuat);
+    live.player.heading = Math.atan2(fwd.x, fwd.z);
+
+    // locomotion → animation
+    const speed = h.moveSpeed;
+    let clip: Clip = "Idle_Loop";
+    if (!h.isOnGround && Math.abs(h.verticalSpeed) > 1.2) clip = "Jump_Loop";
+    else if (speed > 3.3) clip = "Jog_Fwd_Loop";
+    else if (speed > 0.35) clip = "Walk_Loop";
+    model.current?.play(clip, clip === "Jump_Loop" ? 0.12 : 0.22);
+
+    // nearest stand you can talk to
+    if (frame.current++ % 6 === 0) {
+      let best: string | null = null;
+      let bestD = 3.6;
+      for (const b of booths) {
+        const inside = Math.abs(p.x - b.rect.x) < b.rect.w / 2 && Math.abs(p.z - b.rect.z) < b.rect.d / 2;
+        const d = inside && b.kind !== "counter" ? 0.5 : Math.hypot(p.x - b.approach[0], p.z - b.approach[1]);
+        if (d < bestD) { bestD = d; best = b.id; }
+      }
+      const s = useNav.getState();
+      if (s.nearId !== best) s.set({ nearId: best });
+    }
+
+    if (interactSeen.current !== live.interact) {
+      interactSeen.current = live.interact;
+      const s = useNav.getState();
+      if (s.phase === "explore" && s.nearId && !s.guide && s.selectedId !== s.nearId) s.select(s.nearId);
+    }
+  });
+
+  return (
+    <Ecctrl
+      ref={ecctrl}
+      position={SPAWN}
+      capsuleHalfHeight={0.5}
+      capsuleRadius={0.3}
+      maxWalkVel={2.3}
+      maxRunVel={5}
+      enableToggleRun={false}
+      jumpVel={3.6}
+      followPlatform={false}
+      applyCounterMass={false}
+      applyCounterMoveImp={false}
+      applyCounterJumpImp={false}
+    >
+      <Character ref={model} outfit={PLAYER_OUTFIT} position={[0, -1.0, 0]} />
+    </Ecctrl>
+  );
+}
