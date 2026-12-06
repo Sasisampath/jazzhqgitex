@@ -39,3 +39,20 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# secrets and credentials
+*.key
+*.p12
+*.pfx
+credentials*.json
+secrets*.json
+.claude/settings.local.json
+
+# temporary and local files
+*.log
+tmp/
+temp/
+*.tmp
+.idea/
+.vscode/
+/assets-dl/
