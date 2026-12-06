@@ -133,7 +133,7 @@ const toHead = new THREE.Vector3();
 function Guide({ b, p }: { b: Booth; p: V3 }) {
   const near = useNav((s) => s.nearGuide === b.id);
   // counters sit side by side, so only the nearest one may speak
-  const inRange = useNav((s) => s.nearGuide === b.id || (b.kind !== "counter" && s.nearId === b.id && !s.nearGuide));
+  const inRange = useNav((s) => s.nearGuide === b.id || (b.kind !== "counter" && s.nearId === b.id && !s.nearGuide && !s.nearRoamer));
   const open = useNav((s) => s.selectedId === b.id && s.person);
   const quiet = useNav((s) => s.phase !== "explore" || s.view !== "3d" || !!s.panel || !!s.guide);
   const [hidden, setHidden] = useState(false);

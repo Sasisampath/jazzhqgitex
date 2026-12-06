@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Bookmark, Footprints, Lock, Search, Sparkles, X } from "lucide-react";
+import { Bookmark, ChevronRight, Footprints, Lock, Search, Sparkles, UsersRound, X } from "lucide-react";
 import { categories, event, exhibitors, type Exhibitor } from "@/data/event";
-import { searchExhibitors } from "@/lib/adapters/search";
+import { searchExhibitors, searchPeople } from "@/lib/adapters/search";
+import { personEntries } from "@/data/directory";
 import { boothById } from "@/lib/layout";
 import { useNav } from "@/lib/store";
 import { walkTo } from "./ExhibitorPanel";
+import { PersonRow } from "./PeoplePanel";
 
 const shell = "surface !bg-[var(--paper)] panel-in pointer-events-auto absolute z-20 flex flex-col overflow-hidden md:left-5 md:top-[76px] md:w-[380px] md:max-h-[calc(100dvh-96px)] md:rounded-2xl max-md:inset-x-0 max-md:bottom-0 max-md:top-[64px] max-md:rounded-t-2xl max-md:border-x-0 max-md:border-b-0";
 
@@ -34,13 +36,15 @@ export function SearchPanel() {
   const category = useNav((s) => s.category);
   const [q, setQ] = useState("");
   const results = useMemo(() => searchExhibitors(q, { member, category }), [q, member, category]);
+  const found = useMemo(() => searchPeople(q), [q]);
   const { set } = useNav.getState();
   if (!open) return null;
+  const more = found.length - 5;
   return (
-    <section className={shell} aria-label="Search exhibitors">
+    <section className={shell} aria-label="Search exhibitors and people">
       <div className="flex items-center gap-2 border-b border-[var(--line)] px-3 py-2.5">
         <Search size={17} className="ml-2 shrink-0 text-[var(--ink-3)]" />
-        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={member ? "Describe what you need, or a name" : "Company name or booth"} aria-label="Search" className="h-11 min-w-0 flex-1 bg-transparent text-[15.5px] outline-none placeholder:text-[var(--ink-3)]" />
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={member ? "Describe what you need, or a name" : "Company, booth or person"} aria-label="Search" className="h-11 min-w-0 flex-1 bg-transparent text-[15.5px] outline-none placeholder:text-[var(--ink-3)]" />
         <button aria-label="Close search" className="icon-btn" onClick={() => set({ panel: null })}><X size={18} /></button>
       </div>
       <div className="thin-scroll flex gap-1.5 overflow-x-auto border-b border-[var(--line)] px-4 py-2.5">
@@ -60,10 +64,28 @@ export function SearchPanel() {
         </button>
       )}
       <ul className="thin-scroll flex-1 overflow-y-auto p-2">
+        {found.length > 0 && (
+          <>
+            <li className="eyebrow px-3 pb-1 pt-2">People</li>
+            {found.slice(0, 5).map((p) => <PersonRow key={p.key} p={p} />)}
+            {more > 0 && <li><button className="row w-full rounded-lg px-3 py-2.5 text-left text-[13px] font-medium text-[var(--ink)]" onClick={() => set({ panel: "people" })}>{more} more in People of GITEX</button></li>}
+            {results.length > 0 && <li className="eyebrow px-3 pb-1 pt-3">Exhibitors</li>}
+          </>
+        )}
+        {!q.trim() && !category && (
+          <li>
+            <button className="row mb-1 flex min-h-[52px] w-full items-center gap-3 rounded-lg border border-[var(--line)] bg-white px-3 text-left" onClick={() => set({ panel: "people" })}>
+              <UsersRound size={17} className="shrink-0 text-[var(--brand)]" />
+              <span className="flex-1 text-[14px] font-medium text-[var(--ink)]">People of GITEX</span>
+              <span className="text-[12px] text-[var(--ink-2)]">{personEntries.length} profiles</span>
+              <ChevronRight size={16} className="text-[var(--ink-3)]" />
+            </button>
+          </li>
+        )}
         {results.map((e) => <Row key={e.id} e={e} />)}
-        {results.length === 0 && <li className="px-4 py-8 text-center text-[14px] text-[var(--ink-2)]">No exhibitor in {event.section} matches that.{!member && " Guests can search by name or booth."}</li>}
+        {results.length === 0 && found.length === 0 && <li className="px-4 py-8 text-center text-[14px] text-[var(--ink-2)]">No exhibitor in {event.section} matches that.{!member && " Guests can search by company, booth or person."}</li>}
       </ul>
-      <p className="border-t border-[var(--line)] px-5 py-2.5 text-[12px] text-[var(--ink-2)]">{results.length} of {exhibitors.length} exhibitors · {event.section}, {event.hall.label}</p>
+      <p className="border-t border-[var(--line)] px-5 py-2.5 text-[12px] text-[var(--ink-2)]">{found.length > 0 && `${found.length} ${found.length === 1 ? "person" : "people"} · `}{results.length} of {exhibitors.length} exhibitors · {event.section}, {event.hall.label}</p>
     </section>
   );
 }

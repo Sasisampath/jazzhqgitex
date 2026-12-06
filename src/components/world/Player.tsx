@@ -116,15 +116,24 @@ export function Player() {
       let guide: string | null = null;
       let guideD = 3.6;
       for (const g of guides) { const gd = Math.hypot(p.x - g.x, p.z - g.z); if (gd < guideD) { guideD = gd; guide = g.id; } }
+      // roaming characters compete with booth guides: only the single nearest one is offered
+      let roamer: string | null = null;
+      let roamerD = 3.0;
+      for (const r of live.roamers) { const rd = Math.hypot(p.x - r.x, p.z - r.z); if (rd < roamerD) { roamerD = rd; roamer = r.id; } }
+      if (roamer && guide) { if (roamerD <= guideD) guide = null; else roamer = null; }
       const s = useNav.getState();
-      if (s.nearId !== best || s.nearGuide !== guide) s.set({ nearId: best, nearGuide: guide });
+      if (s.nearId !== best || s.nearGuide !== guide || s.nearRoamer !== roamer) s.set({ nearId: best, nearGuide: guide, nearRoamer: roamer });
     }
 
     if (interactSeen.current !== live.interact) {
       interactSeen.current = live.interact;
       const s = useNav.getState();
       if (s.phase !== "explore" || s.guide || s.panel) return;
-      if (s.nearGuide && !(s.selectedId === s.nearGuide && s.person)) s.openPerson(s.nearGuide);
+      if (s.nearRoamer) {
+        const named = s.nearRoamer.startsWith("person:") ? s.nearRoamer.slice(7) : null;
+        if (named) { if (s.personId !== named) s.openDirectory(named); }
+        else s.set({ panel: "people" });
+      } else if (s.nearGuide && !(s.selectedId === s.nearGuide && s.person)) s.openPerson(s.nearGuide);
       else if (s.nearId && s.selectedId !== s.nearId) s.select(s.nearId);
     }
   });

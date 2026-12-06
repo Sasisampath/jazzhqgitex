@@ -18,6 +18,7 @@ const JOIN_TITLE: Record<string, string> = {
   research: "Join to research this exhibitor.",
   avatar: "Join to save your avatar.",
   person: "Join to unlock founder profiles.",
+  directory: "Join to unlock member details.",
 };
 
 export function JoinDialog() {

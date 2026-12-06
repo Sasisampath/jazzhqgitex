@@ -6,6 +6,7 @@ import { Bookmark, Box, ChevronDown, Lock, LogOut, Map as MapIcon, Minus, Plus, 
 import { Joystick, VirtualButton } from "ecctrl/input";
 import { event } from "@/data/event";
 import { hasMemberDetails, personFor, profileTitle } from "@/data/people";
+import { directoryById, directoryHasMemberDetails } from "@/data/directory";
 import { boothById } from "@/lib/layout";
 import { live, useNav } from "@/lib/store";
 import { DemoAuth } from "@/lib/adapters/auth";
@@ -94,8 +95,23 @@ function Prompt() {
   const nearGuide = useNav((s) => s.nearGuide);
   const person = useNav((s) => s.person);
   const member = useNav((s) => !!s.member);
+  const nearRoamer = useNav((s) => s.nearRoamer);
+  const personId = useNav((s) => s.personId);
   const b = boothById(nearId);
   if (guide) return null;
+  if (nearRoamer) {
+    const named = nearRoamer.startsWith("person:") ? directoryById(nearRoamer.slice(7)) : null;
+    if (named && personId === named.id) return null;
+    return (
+      <button key={nearRoamer} onClick={() => live.interact++} className="surface rise pointer-events-auto flex h-12 items-center gap-3 rounded-full pl-2 pr-5" style={{ animationDuration: ".3s" }}>
+        <span className="kbd h-8 min-w-8 rounded-full border-[var(--ink)] bg-[var(--ink)] text-white max-md:hidden">E</span>
+        <span className="grid size-8 place-items-center rounded-full bg-[var(--ink)] text-white md:hidden"><UserRound size={15} /></span>
+        <span className="text-[14px] font-medium text-[var(--ink)]">{named ? "View profile" : "View profiles"}</span>
+        {named ? <span className="max-w-[40vw] truncate text-[12.5px] text-[var(--ink-2)]">{named.name}</span> : <span className="text-[12.5px] text-[var(--ink-2)] max-md:hidden">People of GITEX</span>}
+        {!member && (named ? directoryHasMemberDetails(named) : true) && <Lock size={14} className="text-[var(--brand)]" aria-label="Some details are for members" />}
+      </button>
+    );
+  }
   if (nearGuide && !(selectedId === nearGuide && person)) {
     return (
       <button key="guide" onClick={() => live.interact++} className="surface rise pointer-events-auto flex h-12 items-center gap-3 rounded-full pl-2 pr-5" style={{ animationDuration: ".3s" }}>
@@ -155,7 +171,7 @@ export function Hud() {
   const view = useNav((s) => s.view);
   const count = useNav((s) => s.shortlist.length);
   const panel = useNav((s) => s.panel);
-  const busy = useNav((s) => !!s.selectedId || !!s.guide);
+  const busy = useNav((s) => !!s.selectedId || !!s.guide || !!s.personId);
   const { set } = useNav.getState();
   // The HUD only renders after the visitor has entered, so reading the device here cannot cause a hydration mismatch.
   const [touch] = useState(() => typeof window !== "undefined" && (window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768));

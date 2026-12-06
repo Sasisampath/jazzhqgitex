@@ -1,5 +1,6 @@
 import Fuse from "fuse.js";
 import { exhibitors, type Exhibitor } from "@/data/event";
+import { personEntries, type PersonEntry } from "@/data/directory";
 
 /** Search adapter boundary. Keyword ranking with Fuse.js — not semantic retrieval. */
 const byName = new Fuse(exhibitors, { keys: ["name", "booth"], threshold: 0.35, ignoreLocation: true });
@@ -29,4 +30,12 @@ export function searchExhibitors(query: string, opts: { member: boolean; categor
     list = ranked.filter((h) => h.s >= (ranked[0]?.s ?? 0) * 0.55).map((h) => h.e);
   } else list = [...exhibitors].sort((a, b) => a.name.localeCompare(b.name));
   return opts.category ? list.filter((e) => e.categories.includes(opts.category!)) : list;
+}
+
+/** People search: public fields only (name, designation, company). Member-only fields are never indexed. */
+const byPerson = new Fuse(personEntries, { keys: [{ name: "name", weight: 2 }, "designation", "company"], threshold: 0.3, ignoreLocation: true });
+
+export function searchPeople(query: string): PersonEntry[] {
+  const q = query.trim();
+  return q.length < 2 ? [] : byPerson.search(q).map((r) => r.item);
 }

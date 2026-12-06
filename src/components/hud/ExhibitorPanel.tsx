@@ -8,7 +8,7 @@ import { boothById, guides } from "@/lib/layout";
 import { DISCLAIMER, SimulatedGuide, type GuideAnswer } from "@/lib/adapters/guide";
 import { live, useNav } from "@/lib/store";
 
-const shell = "surface !bg-[var(--paper)] panel-in pointer-events-auto absolute z-30 flex flex-col overflow-hidden md:right-5 md:top-[76px] md:bottom-5 md:w-[400px] md:rounded-2xl max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[68dvh] max-md:rounded-t-2xl max-md:border-x-0 max-md:border-b-0";
+export const shell = "surface !bg-[var(--paper)] panel-in pointer-events-auto absolute z-30 flex flex-col overflow-hidden md:right-5 md:top-[76px] md:bottom-5 md:w-[400px] md:rounded-2xl max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[68dvh] max-md:rounded-t-2xl max-md:border-x-0 max-md:border-b-0";
 
 export function walkTo(id: string) {
   const b = boothById(id);

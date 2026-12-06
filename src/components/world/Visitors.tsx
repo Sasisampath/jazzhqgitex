@@ -17,9 +17,9 @@ function loopInfo(pts: [number, number][]) {
   });
   return { segs, total: segs.reduce((s, x) => s + x.len, 0) };
 }
-const INFO = WALK_LOOPS.map(loopInfo);
+export const INFO = WALK_LOOPS.map(loopInfo);
 
-function sample(loop: number, dist: number, out: THREE.Vector3) {
+export function sample(loop: number, dist: number, out: THREE.Vector3) {
   const { segs, total } = INFO[loop];
   let d = ((dist % total) + total) % total;
   for (const s of segs) {

@@ -41,7 +41,14 @@ Screenshots at 1440 px and 390 px are in `docs/screenshots/`.
 - **Business attire:** every character wears a blazer over a collared shirt, tailored trousers and dark shoes, drawn by the garment shader in `Character.tsx`. Booth staff and guides also wear a lanyard and badge. Standing poses open the hands and bring arms and feet in.
 - **Locked founder pattern:** guests see "Unlock founder profile" with a lock; the panel lists four member-only rows with lock markers and a "Join JazzHQ to unlock" action. With no verified founder the panel names the JazzHQ guide instead of a placeholder person.
 
-Screenshots 16–29 in `docs/screenshots/` cover these (30–39 are the latest named profiles).
+- **People of GITEX (`src/data/gitex-2026-people.json`, `src/data/directory.ts`):** an internal candidate directory of 34 public professional profiles (30 announced participants, 4 proposed JazzHQ virtual hosts), kept separate from the 19 Hall 35 exhibitor profiles in `people.ts`. The JSON is the source of truth; nothing is added to it in code.
+  - Generic JazzHQ guides (3 on desktop, 2 on touch) walk two aisle loops, stop and turn when you come close, show a welcome bubble, an interaction ring and an `E` prompt with a lock, and open the People of GITEX list. Anonymous visitors are unchanged.
+  - A directory profile opens in the same side panel as exhibitor profiles. Name, designation and company are public. LinkedIn, background and founder story are for members, and a row is drawn only when the JSON has a value, so an empty profile shows no locked section and no join prompt.
+  - People are searchable by name, role or company from the existing search panel and from the People of GITEX list. Member-only fields are not indexed.
+  - Every profile says it is not a live attendee. A company's stand in another hall is shown as the company's listing only; nobody from another hall is placed in a German Pavilion booth, and roaming positions are simulated and never drawn on the mini-map.
+  - **Named roaming characters are off.** A person gets one only when their record has `publicAvatarEnabled: true` and `avatarConsent: "confirmed"`; today none do. For internal review only, `NEXT_PUBLIC_PREVIEW_NAMED_AVATARS=1` in `.env.local` shows the four proposed hosts and four participants with name labels on the generic guide model. Never set it in a public build.
+
+Screenshots 16–29 in `docs/screenshots/` cover these (30–39 are the latest named profiles, 40–48 People of GITEX; 48 is the local named-avatar preview).
 
 ## Data provenance
 
@@ -105,7 +112,7 @@ Notes on the assets: the Quaternius base characters ship unclothed, so clothing 
 ## Known limitations
 
 - One hall section only (the German Pavilion block of Hall 35). The hall selector lists nothing else.
-- Visitors walk fixed loops and do not avoid the player.
+- Visitors walk fixed loops and do not avoid the player. Roaming guides stop for the visitor and keep apart from each other, but anonymous visitors can still pass close to them.
 - No automated tests yet. Lint, type check and production build pass; the flows were checked by hand and by scripted browser captures at 1440 px and 390 px.
 - Exhibitor logos are not used (no permission); stands show names in type.
 - Leva is installed but unused and can be removed.
