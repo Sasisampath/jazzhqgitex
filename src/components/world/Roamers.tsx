@@ -75,6 +75,7 @@ function Roamer({ slot, index, sims }: { slot: Slot; index: number; sims: Sim[] 
   // a profile is already open beside the scene: keep the label, drop the bubble and the chip
   const reading = useNav((s) => !!s.personId || !!s.selectedId);
   const { world, rapier } = useRapier();
+  const elsewhere = useNav((s) => (s.nearRoamer ?? s.nearGuide) !== null && s.nearRoamer !== slot.id);
   const p = slot.person;
   const locked = !member && (p ? directoryHasMemberDetails(p) : true);
 
@@ -125,10 +126,11 @@ function Roamer({ slot, index, sims }: { slot: Slot; index: number; sims: Sim[] 
     if (!!hit !== hidden) setHidden(!!hit);
   });
 
-  const show = close && !quiet && !hidden;
+  // one conversation at a time: while another character is the nearest interaction, this label stays out of its way
+  const show = close && !quiet && !hidden && !elsewhere;
   return (
     <group ref={group} onClick={(e) => { if (e.delta > 6) return; e.stopPropagation(); act(slot); }}>
-      <Character lanyard outfit={GUIDE_OUTFIT} clip={walking ? "Walk_Formal_Loop" : near && !open ? "Idle_Talking_Loop" : "Idle_Loop"} timeOffset={index * 0.37} />
+      <Character lanyard outfit={GUIDE_OUTFIT} clip={walking ? "Walk_Formal_Loop" : near && !open ? "Idle_Talking_Loop" : "Idle_Loop"} />
       {(near || open) && (
         <mesh ref={ring} position={[0, 0.02, 0]} rotation-x={-Math.PI / 2}>
           <ringGeometry args={[0.5, 0.62, 56]} />
