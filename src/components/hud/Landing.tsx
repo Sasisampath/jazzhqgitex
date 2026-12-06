@@ -26,7 +26,7 @@ export function Landing() {
           <span className="h-4 w-px bg-[#c9c3b5]" />
           <span className="text-[15px] font-medium tracking-tight text-[var(--ink)]">Navigator</span>
         </div>
-        <button className="btn surface pointer-events-auto !min-h-11 !rounded-xl !px-4 text-[14px]" onClick={() => set({ panel: member ? "profile" : "join", afterJoin: null })}>
+        <button className="btn surface pointer-events-auto !min-h-11 !rounded-xl !px-4 text-[14px]" onClick={() => (member ? set({ panel: "profile" }) : useNav.getState().requestJoin(null))}>
           {member ? member.name : "Join or sign in"}
         </button>
       </header>

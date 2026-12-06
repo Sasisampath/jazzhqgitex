@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, Bookmark, BookmarkCheck, CircleDashed, Footprints, Lock, MessageSquareText, Send, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BookOpen, Bookmark, BookmarkCheck, Briefcase, Building2, ChevronRight, CircleDashed, Footprints, Info, Link2, Lock, MessageSquareText, Send, UserRound, X } from "lucide-react";
 import { event, exhibitorById, type Exhibitor } from "@/data/event";
-import { boothById } from "@/lib/layout";
+import { hasMemberDetails, personFor, profileTitle } from "@/data/people";
+import { boothById, guides } from "@/lib/layout";
 import { DISCLAIMER, SimulatedGuide, type GuideAnswer } from "@/lib/adapters/guide";
 import { live, useNav } from "@/lib/store";
 
@@ -13,7 +14,9 @@ export function walkTo(id: string) {
   const b = boothById(id);
   if (!b) return;
   live.teleport = b.approach;
-  const dx = b.rect.x - b.approach[0], dz = b.rect.z - b.approach[1];
+  // face the booth's profile character when it has one, otherwise the middle of the stand
+  const g = guides.find((x) => x.id === id);
+  const dx = (g ? g.x : b.rect.x) - b.approach[0], dz = (g ? g.z : b.rect.z) - b.approach[1];
   live.cam.yaw = Math.atan2(-dx, -dz);
   live.cam.pitch = 0.28;
   useNav.getState().set({ view: "3d", panel: null });
@@ -54,6 +57,14 @@ function Profile({ e }: { e: Exhibitor }) {
 
         <p className="mt-5 text-[15px] leading-[1.55] text-[var(--ink)]">{e.description}</p>
 
+        {personFor(e.id) && (
+          <button className="mt-5 flex min-h-12 w-full items-center gap-3 rounded-xl border border-[var(--line)] bg-white px-3.5 text-left hover:border-[#c9c3b5]" onClick={() => useNav.getState().openPerson(e.id)}>
+            <UserRound size={17} className="text-[var(--brand)]" />
+            <span className="flex-1 text-[14px] font-medium text-[var(--ink)]">People behind the products</span>
+            <ChevronRight size={16} className="text-[var(--ink-3)]" />
+          </button>
+        )}
+
         <h3 className="eyebrow mt-6">Products and solutions</h3>
         <ul className="mt-2 divide-y divide-[var(--line)] border-y border-[var(--line)]">
           {e.categories.map((c) => <li key={c} className="py-2.5 text-[14px] text-[var(--ink)]">{c}</li>)}
@@ -78,6 +89,94 @@ function Profile({ e }: { e: Exhibitor }) {
           <button className="btn btn-quiet" aria-pressed={saved} onClick={() => toggleShortlist(e.id)}>{saved ? <BookmarkCheck size={16} className="text-[var(--ok)]" /> : <Bookmark size={16} />}{saved ? "Shortlisted" : "Shortlist"}</button>
           <button className="btn btn-quiet" onClick={() => walkTo(e.id)}><Footprints size={16} />Walk me there</button>
         </div>
+      </div>
+    </>
+  );
+}
+
+const FOUNDER_ROWS = [
+  { key: "linkedin", label: "LinkedIn profile", icon: Link2 },
+  { key: "background", label: "Professional background", icon: Briefcase },
+  { key: "story", label: "Founder story", icon: BookOpen },
+  { key: "insights", label: "Company insights", icon: Building2 },
+] as const;
+
+/**
+ * Founder / co-founder profile. Public preview: verified name, designation, company.
+ * Everything else is for members. With no verified record the panel is a labelled layout preview.
+ */
+function Founder({ e }: { e: Exhibitor }) {
+  const member = useNav((s) => s.member);
+  const { select, set, requestJoin } = useNav.getState();
+  const p = personFor(e.id);
+  const rows = FOUNDER_ROWS.filter((r) => p?.member[r.key]);
+  const locked = !member && hasMemberDetails(p);
+  return (
+    <>
+      <div className="flex items-center justify-between px-5 pt-4">
+        <h2 className="text-[19px] font-semibold tracking-tight text-[var(--ink)]">{profileTitle(p)}</h2>
+        <button aria-label="Close founder profile" className="icon-btn -mr-2" onClick={() => select(null)}><X size={18} /></button>
+      </div>
+      <div className="thin-scroll flex-1 overflow-y-auto px-5 pb-4">
+        <div className="mt-2 flex items-center gap-3.5">
+          <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-[#eeecfb] text-[#4a4bd0]"><UserRound size={30} strokeWidth={1.75} /></span>
+          <div className="min-w-0">
+            <p className="text-[18px] font-semibold leading-tight tracking-tight text-[var(--ink)]">{p ? p.name : "JazzHQ guide"}</p>
+            <p className="mt-0.5 text-[13.5px] leading-snug text-[var(--ink-2)]">{p ? `${p.designation} · ${e.name}` : e.name}</p>
+            <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-[#eeecfb] px-2.5 py-1 text-[11.5px] font-medium text-[#3d3ea8]">
+              <Info size={12} />{p ? "Virtual profile · Not a live attendee" : "Founder details not yet verified"}
+            </p>
+          </div>
+        </div>
+        {!p && (
+          <p className="mt-3.5 text-[12.5px] leading-snug text-[var(--ink-2)]">
+            A JazzHQ guide is standing in until {e.shortName} confirms who to show here. Founder names and roles appear only once verified.
+          </p>
+        )}
+        {p && (
+          <p className="mt-3.5 text-[12.5px] leading-snug text-[var(--ink-2)]">
+            The character in the hall is a generic guide, not a likeness, and does not speak for {p.name}.
+          </p>
+        )}
+        {rows.length > 0 && (
+          <>
+            <div className="mt-4 flex items-center justify-between">
+              <h3 className="eyebrow">For JazzHQ members</h3>
+              {!member && <span className="text-[11.5px] font-medium text-[#4a4bd0]">{rows.length} locked</span>}
+            </div>
+            <ul className="mt-2 divide-y divide-[var(--line)] overflow-hidden rounded-xl border border-[var(--line)] bg-white">
+              {rows.map(({ key, label, icon: Icon }) => {
+                const value = p!.member[key]!;
+                return (
+                  <li key={key} className="px-3.5 py-3">
+                    <div className="flex min-h-[26px] items-center gap-3">
+                      <Icon size={17} className="shrink-0 text-[var(--ink-2)]" />
+                      <span className="flex-1 text-[14px] font-medium text-[var(--ink)]">{label}</span>
+                      {!member && <span className="lock-dot" aria-label="Members only"><Lock size={13} strokeWidth={2.4} /></span>}
+                    </div>
+                    {member && (key === "linkedin"
+                      ? <a className="mt-1.5 inline-flex items-center gap-1 pl-[29px] text-[13px] font-medium underline decoration-[#c9c3b5] underline-offset-4" href={value} target="_blank" rel="noreferrer">{decodeURIComponent(value.replace(/^https?:\/\/(www\.)?/, ""))}<ArrowUpRight size={13} /></a>
+                      : <p className="mt-1.5 pl-[29px] text-[13.5px] leading-[1.5] text-[var(--ink)]">{value}</p>)}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+      </div>
+      <div className="border-t border-[var(--line)] bg-white/50 p-4">
+        {!locked ? (
+          <>
+            <button className="btn btn-primary w-full !h-12" onClick={() => set({ person: false })}>View {e.shortName} profile</button>
+            {member && rows.length > 0 && <p className="mt-2 text-center text-[12px] text-[var(--ink-2)]">Unlocked for members.</p>}
+          </>
+        ) : (
+          <>
+            <p className="mb-3 text-center text-[13px] leading-snug text-[var(--ink-2)]">Keep exploring freely. Members also meet the people behind the products.</p>
+            <button className="btn btn-primary w-full !h-12" onClick={() => requestJoin("person")}><Lock size={15} />Join JazzHQ to unlock</button>
+            <button className="mt-1 w-full py-2 text-center text-[13.5px] font-medium text-[var(--ink)] underline decoration-[#c9c3b5] underline-offset-4" onClick={() => select(null)}>Continue as guest</button>
+          </>
+        )}
       </div>
     </>
   );
@@ -180,6 +279,7 @@ export function ExhibitorPanel() {
   const id = useNav((s) => s.selectedId);
   const guide = useNav((s) => s.guide);
   const phase = useNav((s) => s.phase);
+  const person = useNav((s) => s.person);
   const e = exhibitorById(id);
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => { if (ev.key === "Escape") { const s = useNav.getState(); if (s.panel) s.set({ panel: null }); else if (s.guide) s.set({ guide: null }); else s.select(null); } };
@@ -188,8 +288,8 @@ export function ExhibitorPanel() {
   }, []);
   if (!e || phase !== "explore") return null;
   return (
-    <aside key={e.id + (guide ?? "")} className={shell} aria-label={`${e.name} profile`}>
-      {guide === "disclaimer" ? <Disclaimer e={e} /> : guide === "chat" ? <Chat e={e} /> : <Profile e={e} />}
+    <aside key={e.id + (guide ?? "") + (person ? "p" : "")} className={`${shell} ${person && !guide ? "md:!bottom-auto md:max-h-[calc(100dvh-96px)]" : ""}`} aria-label={person ? profileTitle(personFor(e.id)) : `${e.name} profile`}>
+      {guide === "disclaimer" ? <Disclaimer e={e} /> : guide === "chat" ? <Chat e={e} /> : person ? <Founder e={e} /> : <Profile e={e} />}
     </aside>
   );
 }

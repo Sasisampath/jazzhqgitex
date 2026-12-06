@@ -61,13 +61,31 @@ function WalkerView({ w }: { w: Walker }) {
   );
 }
 
+// People who have stopped to talk at the aisle edge (illustrative crowd, not attendees).
+const GROUPS: [number, number, number][] = [[13.9, -19, 0.4], [-13.8, 13, 2.2], [4, 34.4, 1.2], [-6, -35.3, -0.6]];
+
+function Group({ at, n }: { at: [number, number, number]; n: number }) {
+  const [x, z, r] = at;
+  return (
+    <group position={[x, 0, z]} rotation={[0, r, 0]}>
+      <Character outfit={WARDROBE[(n * 3 + 8) % WARDROBE.length]} clip="Idle_Talking_Loop" timeOffset={n} position={[-0.45, 0, 0]} rotation={[0, Math.PI / 2, 0]} />
+      <Character outfit={WARDROBE[(n * 3 + 11) % WARDROBE.length]} clip="Idle_Loop" timeOffset={n * 1.7} position={[0.45, 0, 0]} rotation={[0, -Math.PI / 2, 0]} />
+    </group>
+  );
+}
+
 export function Visitors({ count }: { count: number }) {
   const walkers = useMemo<Walker[]>(() => {
     const rnd = seeded(11);
     return Array.from({ length: count }, (_, i) => {
       const loop = i % WALK_LOOPS.length;
-      return { loop, start: rnd() * INFO[loop].total, speed: 1.05 + rnd() * 0.45, dir: rnd() > 0.5 ? 1 : -1, outfit: i % WARDROBE.length, lane: 0.55 + rnd() * 0.5 };
+      return { loop, start: rnd() * INFO[loop].total, speed: 1.05 + rnd() * 0.45, dir: rnd() > 0.5 ? 1 : -1, outfit: (i * 5 + 2) % WARDROBE.length, lane: 0.55 + rnd() * 0.5 };
     });
   }, [count]);
-  return <>{walkers.map((w, i) => <WalkerView key={i} w={w} />)}</>;
+  return (
+    <>
+      {walkers.map((w, i) => <WalkerView key={i} w={w} />)}
+      {GROUPS.slice(0, count > 8 ? 4 : 1).map((g, i) => <Group key={i} at={g} n={i} />)}
+    </>
+  );
 }

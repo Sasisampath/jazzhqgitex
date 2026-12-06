@@ -6,9 +6,9 @@ import { useFrame } from "@react-three/fiber";
 import { useKeyboardControls } from "@react-three/drei";
 import { Ecctrl, type EcctrlHandle } from "ecctrl";
 import { useButtonStore, useJoystickStore } from "ecctrl/input";
-import { booths, SPAWN } from "@/lib/layout";
+import { booths, guides, SPAWN } from "@/lib/layout";
 import { live, useNav } from "@/lib/store";
-import { Character, PLAYER_OUTFIT, type CharacterHandle, type Clip } from "./Character";
+import { AVATARS, Character, type CharacterHandle, type Clip } from "./Character";
 
 const fwd = new THREE.Vector3();
 
@@ -17,7 +17,11 @@ export function Player() {
   const model = useRef<CharacterHandle>(null);
   const frame = useRef(0);
   const interactSeen = useRef(0);
+  const walkTick = useRef(0);
+  const walkLast = useRef(Infinity);
+  const marker = useRef<THREE.Group>(null);
   const [, keys] = useKeyboardControls();
+  const avatar = useNav((s) => s.avatar);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -37,16 +41,36 @@ export function Player() {
     // Ecctrl 2 takes input through setMovement; keyboard and touch are merged here.
     const s0 = useNav.getState();
     const typing = document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement;
-    const can = s0.phase === "explore" && s0.view === "3d" && !typing && s0.panel !== "join" && s0.panel !== "claim" && s0.panel !== "profile";
+    const can = s0.phase === "explore" && s0.view === "3d" && !typing && s0.panel !== "join" && s0.panel !== "claim" && s0.panel !== "profile" && s0.panel !== "avatar";
     const k = keys() as Record<string, boolean>;
     const joy = Object.values(useJoystickStore.getState().joysticks)[0];
-    const jx = can ? joy?.x ?? 0 : 0, jy = can ? joy?.y ?? 0 : 0;
+    let jx = can ? joy?.x ?? 0 : 0, jy = can ? joy?.y ?? 0 : 0;
+
+    // click-to-walk: steer straight at the chosen spot; any manual input, arrival or an obstacle ends it
+    let auto = false;
+    if (live.walkTo) {
+      const dx = live.walkTo[0] - live.player.x, dz = live.walkTo[1] - live.player.z;
+      const dist = Math.hypot(dx, dz);
+      const manual = k.forward || k.backward || k.leftward || k.rightward || Math.hypot(jx, jy) > 0.1;
+      if (walkTick.current++ % 40 === 39) {
+        if (walkLast.current - dist < 0.25) live.walkTo = null;
+        walkLast.current = dist;
+      }
+      if (!can || manual || dist < 0.35) live.walkTo = null;
+      if (live.walkTo) {
+        const fx = -Math.sin(live.cam.yaw), fz = -Math.cos(live.cam.yaw);
+        const m = dist > 7 ? 1 : 0.8;
+        jy = ((dx * fx + dz * fz) / dist) * m;
+        jx = ((dx * -fz + dz * fx) / dist) * m;
+        auto = true;
+      } else { walkTick.current = 0; walkLast.current = Infinity; }
+    }
     h.setMovement({
       forward: can && !!k.forward,
       backward: can && !!k.backward,
       leftward: can && !!k.leftward,
       rightward: can && !!k.rightward,
-      run: can && (!!k.run || !!useButtonStore.getState().buttons?.run || Math.hypot(jx, jy) > 0.92),
+      run: can && (!!k.run || !!useButtonStore.getState().buttons?.run || Math.hypot(jx, jy) > 0.92 || (auto && Math.hypot(jx, jy) > 0.95)),
       jump: can && !!k.jump,
       joystick: { x: jx, y: jy },
     });
@@ -55,6 +79,15 @@ export function Player() {
       h.body.setTranslation({ x: live.teleport[0], y: 1.2, z: live.teleport[1] }, true);
       h.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       live.teleport = null;
+    }
+
+    if (marker.current) {
+      marker.current.visible = !!live.walkTo;
+      if (live.walkTo) {
+        marker.current.position.set(live.walkTo[0], 0.03, live.walkTo[1]);
+        const k2 = 1 + Math.sin(performance.now() / 160) * 0.08;
+        marker.current.scale.set(k2, 1, k2);
+      }
     }
 
     const p = h.currPos;
@@ -80,18 +113,28 @@ export function Player() {
         const d = inside && b.kind !== "counter" ? 0.5 : Math.hypot(p.x - b.approach[0], p.z - b.approach[1]);
         if (d < bestD) { bestD = d; best = b.id; }
       }
+      let guide: string | null = null;
+      let guideD = 3.6;
+      for (const g of guides) { const gd = Math.hypot(p.x - g.x, p.z - g.z); if (gd < guideD) { guideD = gd; guide = g.id; } }
       const s = useNav.getState();
-      if (s.nearId !== best) s.set({ nearId: best });
+      if (s.nearId !== best || s.nearGuide !== guide) s.set({ nearId: best, nearGuide: guide });
     }
 
     if (interactSeen.current !== live.interact) {
       interactSeen.current = live.interact;
       const s = useNav.getState();
-      if (s.phase === "explore" && s.nearId && !s.guide && s.selectedId !== s.nearId) s.select(s.nearId);
+      if (s.phase !== "explore" || s.guide || s.panel) return;
+      if (s.nearGuide && !(s.selectedId === s.nearGuide && s.person)) s.openPerson(s.nearGuide);
+      else if (s.nearId && s.selectedId !== s.nearId) s.select(s.nearId);
     }
   });
 
   return (
+    <>
+    <group ref={marker} visible={false}>
+      <mesh rotation-x={-Math.PI / 2}><ringGeometry args={[0.26, 0.34, 40]} /><meshBasicMaterial color="#5E5FF1" transparent opacity={0.9} toneMapped={false} depthWrite={false} /></mesh>
+      <mesh rotation-x={-Math.PI / 2}><circleGeometry args={[0.09, 20]} /><meshBasicMaterial color="#5E5FF1" toneMapped={false} depthWrite={false} /></mesh>
+    </group>
     <Ecctrl
       ref={ecctrl}
       position={SPAWN}
@@ -106,7 +149,8 @@ export function Player() {
       applyCounterMoveImp={false}
       applyCounterJumpImp={false}
     >
-      <Character ref={model} outfit={PLAYER_OUTFIT} position={[0, -1.0, 0]} />
+      <Character key={avatar} ref={model} outfit={AVATARS[avatar].outfit} position={[0, -1.0, 0]} />
     </Ecctrl>
+    </>
   );
 }

@@ -38,16 +38,31 @@ export function MiniMap({ width = 148, compact = false }: { width?: number; comp
         g.fillStyle = on ? "#5e5ff1" : shortlist.includes(b.id) ? "#1db261" : "#2f3a4e";
         g.fillRect(X(b.rect.x - b.rect.w / 2) + 0.5, Z(b.rect.z - b.rect.d / 2) + 0.5, b.rect.w * k - 1, b.rect.d * k - 1);
       }
-      // entrances
+      // entrances: the fixed reference for orientation
       g.fillStyle = "#101828";
       g.fillRect(X(-16), Z(HALL.minZ) , 4 * k, 2);
       g.fillRect(X(12), Z(HALL.minZ), 4 * k, 2);
+      if (!compact) {
+        g.font = "600 7px ui-monospace, monospace";
+        g.textAlign = "center";
+        g.fillStyle = "#7b8494";
+        g.fillText("ENTRANCES", X(0), Z(HALL.minZ) + 9);
+      }
       // you
       const { x, z, heading } = live.player;
       g.save();
       g.translate(X(x), Z(z));
-      g.fillStyle = "rgba(240,78,79,.2)";
-      g.beginPath(); g.arc(0, 0, 9, 0, Math.PI * 2); g.fill();
+      // view cone: where the camera is looking
+      const look = Math.atan2(-Math.cos(live.cam.yaw), -Math.sin(live.cam.yaw));
+      const cone = g.createRadialGradient(0, 0, 2, 0, 0, 26);
+      cone.addColorStop(0, "rgba(240,78,79,.42)");
+      cone.addColorStop(1, "rgba(240,78,79,0)");
+      g.fillStyle = cone;
+      g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 26, look - 0.5, look + 0.5); g.closePath(); g.fill();
+      if (live.walkTo) {
+        g.save(); g.translate(X(live.walkTo[0]) - X(x), Z(live.walkTo[1]) - Z(z));
+        g.strokeStyle = "#5e5ff1"; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, 3.5, 0, Math.PI * 2); g.stroke(); g.restore();
+      }
       g.rotate(-heading + Math.PI);
       g.fillStyle = "#f04e4f";
       g.strokeStyle = "#fff";
@@ -57,7 +72,7 @@ export function MiniMap({ width = 148, compact = false }: { width?: number; comp
     };
     draw();
     return () => cancelAnimationFrame(raf);
-  }, [width, height]);
+  }, [width, height, compact]);
 
   return (
     <button

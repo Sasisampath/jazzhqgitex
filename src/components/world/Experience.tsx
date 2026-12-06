@@ -46,7 +46,7 @@ export default function Experience() {
     >
       <color attach="background" args={["#ebe7df"]} />
       <fog attach="fog" args={["#ebe7df", 70, 190]} />
-      <hemisphereLight args={["#fdfbf6", "#d9d0bf", 0.75]} />
+      <hemisphereLight args={["#fdfbf6", "#cfc4b0", 0.85]} />
       <directionalLight position={[26, 18, -22]} intensity={0.55} color="#e8eefc" />
       <directionalLight
         position={[-20, 34, 24]}
@@ -56,7 +56,8 @@ export default function Experience() {
         shadow-mapSize={lite ? [2048, 2048] : [4096, 4096]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.05}
-        shadow-radius={3}
+        shadow-radius={5}
+        shadow-blurSamples={12}
       >
         <orthographicCamera attach="shadow-camera" args={[-48, 48, 50, -50, 1, 120]} />
       </directionalLight>
@@ -75,7 +76,7 @@ export default function Experience() {
           </KeyboardControls>
           <CameraRig />
         </Physics>
-        <Visitors count={lite ? 6 : 14} />
+        <Visitors count={lite ? 7 : 18} />
         <Ready />
       </Suspense>
     </Canvas>

@@ -5,7 +5,7 @@ import { Check, CircleDashed } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { categories, exhibitorById } from "@/data/event";
 import { DemoAuth } from "@/lib/adapters/auth";
-import { useNav } from "@/lib/store";
+import { DEFAULT_AVATAR, useNav } from "@/lib/store";
 
 const field = "h-12 w-full rounded-xl border border-[var(--input)] bg-white px-3.5 text-[15px] outline-none placeholder:text-[var(--ink-3)] focus:border-[var(--brand)]";
 const VALUE = [
@@ -14,30 +14,38 @@ const VALUE = [
   ["Stay in the room", "Side events and Jazz Club invitations, where partners make them available."],
 ];
 
+const JOIN_TITLE: Record<string, string> = {
+  research: "Join to research this exhibitor.",
+  avatar: "Join to save your avatar.",
+  person: "Join to unlock founder profiles.",
+};
+
 export function JoinDialog() {
   const open = useNav((s) => s.panel === "join");
+  return open ? <JoinForm /> : null;
+}
+
+function JoinForm() {
   const afterJoin = useNav((s) => s.afterJoin);
-  const [form, setForm] = useState({ name: "", role: "", company: "" });
+  const [form, setForm] = useState(() => ({ name: useNav.getState().pending?.name ?? "", role: "", company: "" }));
   const [interests, setInterests] = useState<string[]>([]);
-  const close = () => useNav.getState().set({ panel: null, afterJoin: null });
+  const close = () => useNav.getState().set({ panel: null, afterJoin: null, pending: null, resume: null });
 
   const submit = async (ev: React.FormEvent) => {
     ev.preventDefault();
     if (!form.name.trim()) return;
     const member = await DemoAuth.join({ ...form, name: form.name.trim(), interests });
-    const s = useNav.getState();
-    s.set({ member, panel: afterJoin === "search" ? "search" : null, afterJoin: null });
-    if (afterJoin === "research") useNav.getState().research();
+    useNav.getState().completeJoin(member);
   };
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && close()}>
+    <Dialog open onOpenChange={(o) => !o && close()}>
       <DialogContent className="max-h-[92dvh] gap-0 overflow-y-auto rounded-2xl border-[var(--line)] bg-[var(--paper)] p-0 sm:max-w-[820px]">
         <div className="grid md:grid-cols-[1fr_1.1fr]">
           <div className="border-b border-[var(--line)] bg-[var(--sand)] p-6 md:border-b-0 md:border-r md:p-8">
             <p className="eyebrow">JazzHQ membership</p>
             <DialogTitle className="mt-3 text-[26px] font-semibold leading-[1.1] tracking-tight text-[var(--ink)]">
-              {afterJoin === "research" ? "Join to research this exhibitor." : "Know who to meet before you land."}
+              {(afterJoin && JOIN_TITLE[afterJoin]) || "Know who to meet before you land."}
             </DialogTitle>
             <ul className="mt-6 space-y-4 max-md:hidden">
               {VALUE.map(([t, d]) => (
@@ -54,7 +62,7 @@ export function JoinDialog() {
               <span><span className="font-semibold text-[var(--ink)]">Demo sign-in.</span> This creates a profile in this tab only. No account is made and nothing is sent.</span>
             </DialogDescription>
             <div className="mt-5 space-y-3">
-              <label className="block"><span className="mb-1.5 block text-[13px] font-medium">Name</span><input required autoFocus className={field} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Your name" autoComplete="off" /></label>
+              <label className="block"><span className="mb-1.5 block text-[13px] font-medium">Display name</span><input required autoFocus className={field} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Your name" autoComplete="off" /></label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block"><span className="mb-1.5 block text-[13px] font-medium">Role</span><input className={field} value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} placeholder="e.g. Head of IT" autoComplete="off" /></label>
                 <label className="block"><span className="mb-1.5 block text-[13px] font-medium">Company</span><input className={field} value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} placeholder="Optional" autoComplete="off" /></label>
@@ -100,7 +108,7 @@ export function ProfileDialog() {
           <div className="flex justify-between py-3"><dt className="text-[var(--ink-2)]">Shortlisted</dt><dd>{count} exhibitor{count === 1 ? "" : "s"}</dd></div>
           <div className="flex justify-between py-3"><dt className="text-[var(--ink-2)]">Shared with exhibitors</dt><dd>Nothing</dd></div>
         </dl>
-        <button className="btn btn-quiet mt-2 w-full" onClick={async () => { await DemoAuth.signOut(); useNav.getState().set({ member: null, shortlist: [], accepted: {}, panel: null, guide: null }); }}>End demo session</button>
+        <button className="btn btn-quiet mt-2 w-full" onClick={async () => { await DemoAuth.signOut(); useNav.getState().set({ member: null, avatar: DEFAULT_AVATAR, shortlist: [], accepted: {}, panel: null, guide: null }); }}>End demo session</button>
       </DialogContent>
     </Dialog>
   );

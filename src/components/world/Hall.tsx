@@ -4,7 +4,8 @@ import * as THREE from "three";
 import { useMemo } from "react";
 import { Edges, Text, Instances, Instance } from "@react-three/drei";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
-import { ENTRANCES, HALL, LOUNGE, neighbours } from "@/lib/layout";
+import { ACCENTS, ENTRANCES, HALL, LOUNGE, neighbours } from "@/lib/layout";
+import { live, useNav } from "@/lib/store";
 import { event, exhibitors } from "@/data/event";
 
 export const FONT_BOLD = "/fonts/inter-latin-700-normal.woff";
@@ -49,8 +50,31 @@ function useFloorTexture() {
       g.strokeRect(px(x0) + 4, pz(z0) + 4, (x1 - x0) * sx - 8, (z1 - z0) * sz - 8);
     };
     carpet(-18.4, -36.5, 18.4, 36.5);
-    // entrance runners
-    for (const ex of ENTRANCES) { g.fillStyle = "#c4bcad"; g.fillRect(px(ex - 3), pz(HALL.minZ), 6 * sx, (-36.5 - HALL.minZ) * sz); }
+    // coloured aisle runners (illustrative): slate for the ring aisle, violet for the cross aisle and entrances
+    const runner = (x0: number, z0: number, x1: number, z1: number, colour: string) => {
+      g.fillStyle = colour;
+      g.fillRect(px(x0), pz(z0), (x1 - x0) * sx, (z1 - z0) * sz);
+      g.strokeStyle = "rgba(255,255,255,0.55)";
+      g.lineWidth = 2;
+      g.strokeRect(px(x0) + 3, pz(z0) + 3, (x1 - x0) * sx - 6, (z1 - z0) * sz - 6);
+    };
+    const SLATE = "#9fb0c2", VIOLET = "#b3b1ea";
+    runner(-17.1, -35.9, -14.1, 35, SLATE);
+    runner(14.1, -35.9, 17.1, 35, SLATE);
+    runner(-14.1, -35.9, 14.1, -33.2, SLATE);
+    runner(-14.1, 32.2, 14.1, 35, SLATE);
+    runner(-14.1, -1.6, 14.1, 1.0, VIOLET);
+    for (const ex of ENTRANCES) runner(ex - 3, HALL.minZ, ex + 3, -35.9, VIOLET);
+    // direction chevrons along the runners
+    g.fillStyle = "rgba(255,255,255,0.7)";
+    const chevron = (x: number, z: number, dir: 1 | -1) => {
+      g.beginPath();
+      g.moveTo(px(x - 0.55), pz(z - 0.3 * dir)); g.lineTo(px(x), pz(z + 0.3 * dir)); g.lineTo(px(x + 0.55), pz(z - 0.3 * dir));
+      g.lineTo(px(x + 0.55), pz(z - 0.55 * dir)); g.lineTo(px(x), pz(z + 0.05 * dir)); g.lineTo(px(x - 0.55), pz(z - 0.55 * dir));
+      g.closePath(); g.fill();
+    };
+    for (let z = -30; z <= 30; z += 10) { chevron(-15.6, z, 1); chevron(15.6, z, -1); }
+    for (const ex of ENTRANCES) chevron(ex, -40.5, 1);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
@@ -165,6 +189,56 @@ function PavilionSign() {
   );
 }
 
+const Arrow = ({ p, r }: { p: [number, number, number]; r: number }) => (
+  <mesh position={p} rotation={[0, 0, r]}><circleGeometry args={[0.2, 3]} /><meshBasicMaterial color="#b3b1ea" toneMapped={false} /></mesh>
+);
+
+/** Hanging wayfinding over the ring aisle. Booth ranges are from the dataset; the signs themselves are illustrative. */
+function Wayfinding() {
+  // [x, z, text on the face seen walking south, text on the face seen walking north]
+  const signs: [number, number, string, string][] = [
+    [-15.6, -8, "B60 – B67  ·  Information", "C40 – C46  ·  Entrances"],
+    [15.6, -8, "B60 – B67  ·  Information", "C40 – C46  ·  Entrances"],
+    [-15.6, 16, "B60 – B67", "C40 – C46  ·  Entrances"],
+    [15.6, 16, "B60 – B67", "C40 – C46  ·  Entrances"],
+  ];
+  return (
+    <group>
+      {signs.map(([x, z, south, north], i) => (
+        <group key={i} position={[x, 4.7, z]}>
+          <mesh castShadow><boxGeometry args={[4.6, 0.72, 0.1]} /><meshStandardMaterial color="#1f2430" roughness={0.7} /></mesh>
+          {[-2.1, 2.1].map((dx) => <mesh key={dx} position={[dx, 4.3, 0]}><cylinderGeometry args={[0.012, 0.012, 8, 4]} /><meshBasicMaterial color="#565a62" /></mesh>)}
+          <group position={[0, 0, -0.06]} rotation={[0, Math.PI, 0]}>
+            <Arrow p={[-1.9, 0, 0]} r={Math.PI / 2} />
+            <Text font={FONT_BOLD} position={[-1.55, 0, 0]} fontSize={0.21} color="#f4f1ea" anchorX="left" anchorY="middle" letterSpacing={0.03}>{south}</Text>
+          </group>
+          <group position={[0, 0, 0.06]}>
+            <Arrow p={[-1.9, 0, 0]} r={Math.PI / 2} />
+            <Text font={FONT_BOLD} position={[-1.55, 0, 0]} fontSize={0.21} color="#f4f1ea" anchorX="left" anchorY="middle" letterSpacing={0.03}>{north}</Text>
+          </group>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/** Colour panels on the long side walls: colour and depth only, no branding. */
+function Banners() {
+  const items = useMemo(() => {
+    const out: { p: [number, number, number]; c: string; r: number }[] = [];
+    let i = 0;
+    for (const side of [-1, 1]) for (let z = -36; z <= 32; z += 9) out.push({ p: [side * (HALL.maxX - 0.42), 9.2, z + 1.5], c: ACCENTS[i++ % ACCENTS.length], r: (side * -Math.PI) / 2 });
+    return out;
+  }, []);
+  return (
+    <Instances limit={24}>
+      <boxGeometry args={[5.4, 3.4, 0.06]} />
+      <meshStandardMaterial roughness={0.9} />
+      {items.map((b, i) => <Instance key={i} position={b.p} rotation={[0, b.r, 0]} color={b.c} />)}
+    </Instances>
+  );
+}
+
 /** Pavilion directory wall facing the entrances: real names and booth numbers from the dataset. */
 function Directory() {
   const list = [...exhibitors].sort((a, b) => a.shortName.localeCompare(b.shortName));
@@ -190,11 +264,19 @@ function Directory() {
   );
 }
 
+/** Click or tap the floor to walk there. */
+const walkHere = (e: { delta: number; point: THREE.Vector3; stopPropagation: () => void }) => {
+  const s = useNav.getState();
+  if (s.phase !== "explore" || e.delta > 6 || s.panel) return;
+  e.stopPropagation();
+  live.walkTo = [e.point.x, e.point.z];
+};
+
 export function Hall() {
   const floor = useFloorTexture();
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} position={[CX, 0, CZ]} receiveShadow>
+      <mesh rotation-x={-Math.PI / 2} position={[CX, 0, CZ]} receiveShadow onClick={walkHere}>
         <planeGeometry args={[W, D]} />
         <meshStandardMaterial map={floor} roughness={0.62} metalness={0.02} />
       </mesh>
@@ -205,6 +287,8 @@ export function Hall() {
       <Truss />
       <Neighbours />
       <PavilionSign />
+      <Wayfinding />
+      <Banners />
       <Directory />
       <RigidBody type="fixed" colliders={false}>
         <CuboidCollider args={[W / 2 + 5, 0.5, D / 2 + 5]} position={[CX, -0.5, CZ]} />
@@ -215,7 +299,7 @@ export function Hall() {
         {neighbours.map((n, i) => <CuboidCollider key={i} args={[n.w / 2, 1.6, n.d / 2]} position={[n.x, 1.6, n.z]} />)}
       </RigidBody>
       {/* lounge carpet */}
-      <mesh position={[LOUNGE.x, 0.03, LOUNGE.z]} receiveShadow><boxGeometry args={[LOUNGE.w, 0.06, LOUNGE.d]} /><meshStandardMaterial color="#dfe7ee" roughness={0.95} /></mesh>
+      <mesh position={[LOUNGE.x, 0.03, LOUNGE.z]} receiveShadow onClick={walkHere}><boxGeometry args={[LOUNGE.w, 0.06, LOUNGE.d]} /><meshStandardMaterial color="#dfe7ee" roughness={0.95} /></mesh>
     </group>
   );
 }

@@ -1,7 +1,8 @@
 import { create } from "zustand";
 import type { Member } from "./adapters/auth";
 
-export type Panel = null | "search" | "shortlist" | "join" | "profile" | "claim";
+export type Panel = null | "search" | "shortlist" | "join" | "profile" | "claim" | "avatar";
+export type AfterJoin = null | "research" | "search" | "avatar" | "person";
 export type GuideStage = null | "disclaimer" | "chat";
 
 type State = {
@@ -13,8 +14,18 @@ type State = {
   panel: Panel;
   guide: GuideStage;
   /** what to resume after a successful join */
-  afterJoin: null | "research" | "search";
+  afterJoin: AfterJoin;
   member: Member | null;
+  /** index into AVATARS; guests keep the default */
+  avatar: number;
+  /** avatar and display name chosen in the picker, applied once the visitor is a member */
+  pending: null | { avatar: number; name: string };
+  /** founder / people view of the selected exhibitor */
+  person: boolean;
+  /** guide character the visitor is standing next to (booth id) */
+  nearGuide: string | null;
+  /** where the visitor was, and what was open, when onboarding started */
+  resume: null | { x: number; z: number; selectedId: string | null; person: boolean };
   shortlist: string[];
   accepted: Record<string, string>; // exhibitorId -> ISO time of disclaimer acceptance (session only)
   claims: Record<string, "pending-review">;
@@ -23,8 +34,13 @@ type State = {
   enter: () => void;
   select: (id: string | null) => void;
   research: () => void;
+  openPerson: (id: string) => void;
+  requestJoin: (after: AfterJoin) => void;
+  completeJoin: (member: Member) => void;
   toggleShortlist: (id: string) => void;
 };
+
+export const DEFAULT_AVATAR = 1;
 
 export const useNav = create<State>((set, get) => ({
   phase: "landing",
@@ -36,6 +52,11 @@ export const useNav = create<State>((set, get) => ({
   guide: null,
   afterJoin: null,
   member: null,
+  avatar: DEFAULT_AVATAR,
+  pending: null,
+  person: false,
+  nearGuide: null,
+  resume: null,
   shortlist: [],
   accepted: {},
   claims: {},
@@ -46,16 +67,38 @@ export const useNav = create<State>((set, get) => ({
     set({ phase: "entering" });
     setTimeout(() => set({ phase: "explore" }), 2400);
   },
-  select: (id) => set({ selectedId: id, guide: null, panel: id ? null : get().panel }),
+  select: (id) => set({ selectedId: id, guide: null, person: false, panel: id ? null : get().panel }),
+  openPerson: (id) => set({ selectedId: id, guide: null, person: true, panel: null }),
+  requestJoin: (after) => {
+    const s = get();
+    set({ panel: "join", afterJoin: after, resume: { x: live.player.x, z: live.player.z, selectedId: s.selectedId, person: s.person } });
+  },
+  completeJoin: (member) => {
+    const s = get();
+    const r = s.resume;
+    // Put the visitor back where they were and reopen what they were looking at.
+    if (r && Math.hypot(live.player.x - r.x, live.player.z - r.z) > 0.5) live.teleport = [r.x, r.z];
+    set({
+      member: s.pending?.name ? { ...member, name: member.name || s.pending.name } : member,
+      avatar: s.afterJoin === "avatar" && s.pending ? s.pending.avatar : s.avatar,
+      pending: null,
+      resume: null,
+      selectedId: r ? r.selectedId : s.selectedId,
+      person: r ? r.person : s.person,
+      panel: s.afterJoin === "search" ? "search" : null,
+      afterJoin: null,
+    });
+    if (s.afterJoin === "research") get().research();
+  },
   research: () => {
     const s = get();
     if (!s.selectedId) return;
-    if (!s.member) return set({ panel: "join", afterJoin: "research" });
+    if (!s.member) return s.requestJoin("research");
     set({ guide: s.accepted[s.selectedId] ? "chat" : "disclaimer", panel: null });
   },
   toggleShortlist: (id) => {
     const s = get();
-    if (!s.member) return set({ panel: "join", afterJoin: null });
+    if (!s.member) return s.requestJoin(null);
     set({ shortlist: s.shortlist.includes(id) ? s.shortlist.filter((x) => x !== id) : [...s.shortlist, id] });
   },
 }));
@@ -66,6 +109,8 @@ export const live = {
   cam: { yaw: Math.PI, pitch: 0.32, dist: 6.5 },
   interact: 0, // incremented by the E key / prompt tap
   teleport: null as null | [number, number],
+  /** click-to-walk destination on the hall floor */
+  walkTo: null as null | [number, number],
   body: null as null | { handle: number },
 };
 

@@ -1,4 +1,5 @@
 import { exhibitors, type Exhibitor } from "@/data/event";
+import { people } from "@/data/people";
 
 /**
  * Turns floor-plan rectangles into a walkable hall.
@@ -68,13 +69,34 @@ export const boothById = (id: string | null) => booths.find((b) => b.id === id) 
 /** Local frame for a booth: +Z points out of the open side. */
 export const localSize = (b: Booth) => (b.open === "n" || b.open === "s" ? { w: b.rect.w, d: b.rect.d } : { w: b.rect.d, d: b.rect.w });
 
+/**
+ * Every booth with a profile in people.ts gets a virtual-profile character (a generic guide model).
+ * Where it stands inside the booth is illustrative. Coordinates are booth-local, +Z out of the open side.
+ */
+const LOUNGE_RECT = toWorld({ x: 172, y: 1468, w: 243, h: 403 });
+const LOUNGE_X = (b: Booth) => LOUNGE_RECT.x - b.rect.x;
+const LOUNGE_Z = (b: Booth) => LOUNGE_RECT.z - b.rect.z;
+const LOUNGE_D = LOUNGE_RECT.d;
+export const GUIDE_BOOTHS = people.map((p) => p.exhibitorId);
+export const guideLocal = (b: Booth): [number, number] => {
+  const { d } = localSize(b);
+  if (b.kind === "counter") return [0, d / 2 - 1.5];
+  if (b.kind === "lounge") return [LOUNGE_X(b) - 0.6, LOUNGE_Z(b) + LOUNGE_D / 2 - 8.0];
+  return [0.3, d / 2 - 0.8];
+};
+export const guides = booths.filter((b) => GUIDE_BOOTHS.includes(b.id)).map((b) => {
+  const [lx, lz] = guideLocal(b);
+  const a = sideAngle[b.open];
+  return { id: b.id, x: b.rect.x + lx * Math.cos(a) + lz * Math.sin(a), z: b.rect.z - lx * Math.sin(a) + lz * Math.cos(a) };
+});
+
 // ── Hall shell (illustrative) ────────────────────────────────────────────────
 export const HALL = { minX: -36, maxX: 36, minZ: -45, maxZ: 40, height: 14 };
 export const SPAWN: [number, number, number] = [0, 1.2, -36.5];
 export const ENTRANCES = [-14, 14];
 
 // Open lounge in the middle of the B block (the pale area on the plan).
-export const LOUNGE: Rect = toWorld({ x: 172, y: 1468, w: 243, h: 403 });
+export const LOUNGE: Rect = LOUNGE_RECT;
 
 // Neighbouring stands: the plan shows the hall is full, but names and sizes are not in this dataset.
 export const neighbours: Rect[] = (() => {

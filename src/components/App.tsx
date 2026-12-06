@@ -7,6 +7,7 @@ import { Hud } from "./hud/Hud";
 import { ExhibitorPanel } from "./hud/ExhibitorPanel";
 import { SearchPanel, ShortlistPanel } from "./hud/SidePanels";
 import { ClaimDialog, JoinDialog, ProfileDialog } from "./hud/Dialogs";
+import { AvatarDialog } from "./hud/AvatarDialog";
 
 const Experience = dynamic(() => import("@/components/world/Experience"), { ssr: false });
 const Map2D = dynamic(() => import("./hud/Map2D"), { ssr: false });
@@ -22,6 +23,7 @@ export function App() {
       <Hud />
       {phase === "explore" && <><SearchPanel /><ShortlistPanel /></>}
       <ExhibitorPanel />
+      <AvatarDialog />
       <JoinDialog />
       <ProfileDialog />
       <ClaimDialog />

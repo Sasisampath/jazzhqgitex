@@ -1,4 +1,4 @@
-# JazzHQ Navigator — Phase 1
+# JazzHQ Navigator — Phase 1 and 2
 
 **Talk before you walk.** An immersive 3D trade-show world with a light product interface on top. First demo: the German Pavilion in Hall 35 at GITEX Global 2026.
 
@@ -29,6 +29,19 @@ Controls: `WASD` or arrows to walk, `Shift` to run, `Space` to jump, drag to loo
 | 06 Shortlist and claim | Shortlist panel; claim request form that records a local "pending review" state and never grants verification |
 
 Screenshots at 1440 px and 390 px are in `docs/screenshots/`.
+
+## Phase 2 additions
+
+- **Visitor identity:** guests explore with a default avatar. The profile control (top right) opens "Customise my avatar": four animated characters, a display name, and a demo join step, since personalisation is a member feature. Position and any open profile are restored after joining (`requestJoin` / `completeJoin` in `src/lib/store.ts`).
+- **People behind the products (pilot on booth C40):** a generic JazzHQ guide with a name label, a welcome bubble and an interaction ring appears as you approach. `E`, click or tap opens the founder profile panel. Labels hide when you move away or a wall is in the way. To extend, add booth ids to `GUIDE_BOOTHS` in `src/lib/layout.ts`.
+- **Profiles (`src/data/people.ts`):** one public professional profile per exhibitor, shown above a generic guide character with name, designation and a "Virtual profile" tag. Founders get "Founder profile", executives "Leadership profile". LinkedIn, background, story and company insights are member-only, and a row is shown only when it has data. Records marked `basis: "supplied"` or carrying a `review` note (C43, B61, B66-5, B67) need re-checking before release. No exhibitor has yet permitted an individual avatar.
+- **Hall:** coloured aisle runners with direction chevrons, hanging wayfinding signs, wall colour panels, more visitor outfits, standing groups, and one extra furniture piece per stand variant. All illustrative; booth footprints are unchanged.
+- **Navigation:** click or tap the floor to walk there (straight line, stops at obstacles), a camera view cone and entrance labels on the mini-map, a visible search field with the `/` shortcut.
+
+- **Business attire:** every character wears a blazer over a collared shirt, tailored trousers and dark shoes, drawn by the garment shader in `Character.tsx`. Booth staff and guides also wear a lanyard and badge. Standing poses open the hands and bring arms and feet in.
+- **Locked founder pattern:** guests see "Unlock founder profile" with a lock; the panel lists four member-only rows with lock markers and a "Join JazzHQ to unlock" action. With no verified founder the panel names the JazzHQ guide instead of a placeholder person.
+
+Screenshots 16–29 in `docs/screenshots/` cover these (30–39 are the latest named profiles).
 
 ## Data provenance
 
@@ -96,6 +109,9 @@ Notes on the assets: the Quaternius base characters ship unclothed, so clothing 
 - No automated tests yet. Lint, type check and production build pass; the flows were checked by hand and by scripted browser captures at 1440 px and 390 px.
 - Exhibitor logos are not used (no permission); stands show names in type.
 - Leva is installed but unused and can be removed.
+- Click-to-walk has no path-finding: it walks straight and gives up when blocked.
+- The Kenney Furniture Kit was not integrated; furniture is still built from primitives.
+- The Quaternius base meshes are muscular "superhero" bodies with painted-on clothing. Clothed character models would need a different pack.
 
 ## Remaining integration dependencies
 

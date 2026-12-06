@@ -3,11 +3,12 @@
 import * as THREE from "three";
 import { memo, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Billboard, RoundedBox, Text } from "@react-three/drei";
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
-import { booths, localSize, LOUNGE, sideAngle, type Booth } from "@/lib/layout";
+import { Billboard, Html, RoundedBox, Text } from "@react-three/drei";
+import { CuboidCollider, RigidBody, useRapier } from "@react-three/rapier";
+import { booths, GUIDE_BOOTHS, guideLocal, localSize, LOUNGE, sideAngle, type Booth } from "@/lib/layout";
+import { GUIDE_WELCOME, hasMemberDetails, personFor, profileTitle } from "@/data/people";
 import { live, useNav } from "@/lib/store";
-import { Character, WARDROBE } from "./Character";
+import { Character, GUIDE_OUTFIT, WARDROBE } from "./Character";
 import { FONT, FONT_BOLD } from "./Hall";
 
 const WHITE = "#faf8f3";
@@ -122,6 +123,84 @@ function Highlight({ b, w, d }: { b: Booth; w: number; d: number }) {
   );
 }
 
+const head = new THREE.Vector3();
+const toHead = new THREE.Vector3();
+
+/**
+ * Generic JazzHQ guide with a name label, a welcome bubble and an interaction ring.
+ * It is never a likeness of a real person: founders appear only from verified, permitted records.
+ */
+function Guide({ b, p }: { b: Booth; p: V3 }) {
+  const near = useNav((s) => s.nearGuide === b.id);
+  // counters sit side by side, so only the nearest one may speak
+  const inRange = useNav((s) => s.nearGuide === b.id || (b.kind !== "counter" && s.nearId === b.id && !s.nearGuide));
+  const open = useNav((s) => s.selectedId === b.id && s.person);
+  const quiet = useNav((s) => s.phase !== "explore" || s.view !== "3d" || !!s.panel || !!s.guide);
+  const [hidden, setHidden] = useState(false);
+  const group = useRef<THREE.Group>(null);
+  const ring = useRef<THREE.Mesh>(null);
+  const tick = useRef(0);
+  const { world, rapier } = useRapier();
+  const record = personFor(b.id);
+  const member = useNav((s) => !!s.member);
+  const title = profileTitle(record);
+  const locked = !member && hasMemberDetails(record);
+
+  useFrame(({ camera, clock }) => {
+    if (ring.current) {
+      const k = 1 + Math.sin(clock.elapsedTime * 3) * 0.05;
+      ring.current.scale.set(k, k, 1);
+    }
+    if (!inRange || tick.current++ % 5 || !group.current) return;
+    // hide the label when a wall stands between the camera and the guide
+    group.current.getWorldPosition(head);
+    head.y += 2.15;
+    toHead.copy(head).sub(camera.position);
+    const dist = toHead.length();
+    toHead.divideScalar(dist);
+    const hit = world.castRay(new rapier.Ray(camera.position, toHead), dist - 0.5, true, undefined, undefined, undefined, (live.body ?? undefined) as never);
+    const blocked = !!hit;
+    if (blocked !== hidden) setHidden(blocked);
+  });
+
+  const show = inRange && !quiet && !hidden;
+  return (
+    <group ref={group} position={p} onClick={(e) => { if (useNav.getState().phase !== "explore" || e.delta > 6) return; e.stopPropagation(); useNav.getState().openPerson(b.id); }}>
+      <Character lanyard outfit={GUIDE_OUTFIT} clip={near && !open ? "Idle_Talking_Loop" : "Idle_Loop"} />
+      {(inRange || open) && (
+        <mesh ref={ring} position={[0, 0.02, 0]} rotation-x={-Math.PI / 2}>
+          <ringGeometry args={[0.5, near || open ? 0.62 : 0.56, 56]} />
+          <meshBasicMaterial color={BRAND} transparent opacity={near || open ? 0.95 : 0.45} toneMapped={false} depthWrite={false} />
+        </mesh>
+      )}
+      {show && (
+        <Html position={[0, 1.98, 0]} zIndexRange={[8, 0]} pointerEvents="none">
+          <div className="guide-tag">
+            {near && !open && <p className="guide-bubble">{GUIDE_WELCOME}</p>}
+            {record ? (
+              <span className="guide-name"><b>{record.name}</b><span>{record.designation}</span><small>Virtual profile</small></span>
+            ) : (
+              <span className="guide-label">JazzHQ guide<i /></span>
+            )}
+          </div>
+        </Html>
+      )}
+      {show && near && !open && (
+        <Html position={[0.5, 1.22, 0.2]} zIndexRange={[8, 0]}>
+          <button className="guide-chip" onClick={() => useNav.getState().openPerson(b.id)}>
+            {!locked ? (
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+            ) : (
+              <i aria-hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg></i>
+            )}
+            {locked ? `Unlock ${title.toLowerCase()}` : title}
+          </button>
+        </Html>
+      )}
+    </group>
+  );
+}
+
 function Stand({ b, w, d, staff }: { b: Booth; w: number; d: number; staff: boolean }) {
   const screen = useScreenTexture(b);
   const carpet = tint(b.accent, 0.8);
@@ -178,7 +257,29 @@ function Stand({ b, w, d, staff }: { b: Booth; w: number; d: number; staff: bool
         <Box s={[0.36, 0.015, 0.25]} p={[0.45, 1.08, -0.05]} c="#b9bcc4" r={0.3} shadow={false} />
         <Box s={[0.36, 0.24, 0.012]} p={[0.45, 1.2, -0.17]} c="#2a2d35" r={0.3} shadow={false} rotation={[-0.2, 0, 0]} />
       </group>
-      {staff && <Character outfit={WARDROBE[(b.variant + b.id.length + b.id.charCodeAt(b.id.length - 1)) % WARDROBE.length]} clip={b.variant === 1 ? "Idle_Talking_Loop" : "Idle_Loop"} timeOffset={b.rect.z} position={[cx - 0.1, 0.1, d / 2 - 2.0]} />}
+      {staff && <Character lanyard outfit={WARDROBE[(b.variant + b.id.length + b.id.charCodeAt(b.id.length - 1)) % WARDROBE.length]} clip={b.variant === 1 ? "Idle_Talking_Loop" : "Idle_Loop"} timeOffset={b.rect.z} position={[cx - 0.1, 0.1, d / 2 - 2.0]} />}
+      {GUIDE_BOOTHS.includes(b.id) && <Guide b={b} p={[guideLocal(b)[0], 0.1, guideLocal(b)[1]]} />}
+      {/* warm light pool under the pendant */}
+      <mesh position={[0, 0.104, 0.2]} rotation-x={-Math.PI / 2}><circleGeometry args={[Math.min(w, d) * 0.3, 40]} /><meshBasicMaterial color="#fff1cf" transparent opacity={0.28} depthWrite={false} /></mesh>
+      {/* one extra piece per fit-out so neighbouring stands differ */}
+      {b.variant === 0 && (
+        <group position={[-w / 2 + 0.55, 0.1, 0.4]}>
+          <Box s={[0.5, 1.5, 0.3]} p={[0, 0.75, 0]} c={INK} r={0.6} />
+          {[0.5, 0.85, 1.2].map((y, i) => <Box key={y} s={[0.4, 0.26, 0.03]} p={[0, y, 0.16]} c={i === 1 ? b.accent : WHITE} shadow={false} />)}
+        </group>
+      )}
+      {b.variant === 1 && (
+        <group position={[w / 2 - 0.7, 0.1, d / 2 - 0.55]}>
+          <Box s={[0.7, 2.5, 0.22]} p={[0, 1.25, 0]} c={WHITE} />
+          <mesh position={[0, 1.4, 0.115]}><planeGeometry args={[0.56, 1.9]} /><meshBasicMaterial color={tint(b.accent, 0.25)} toneMapped={false} /></mesh>
+          <Text font={FONT_BOLD} position={[0, 2.05, 0.12]} fontSize={0.085} maxWidth={0.5} textAlign="center" color="#ffffff" anchorX="center" anchorY="middle" lineHeight={1.1}>{b.exhibitor.shortName}</Text>
+        </group>
+      )}
+      {b.variant === 2 && (
+        <group position={[-w / 2 + 0.6, 0.1, 0.3]} rotation={[0, Math.PI / 2, 0]}>
+          <RoundedBox args={[1.7, 0.42, 0.5]} radius={0.08} position={[0, 0.24, 0]} castShadow><meshStandardMaterial color={tint(b.accent, 0.1)} roughness={0.95} /></RoundedBox>
+        </group>
+      )}
       {/* product podiums */}
       <Podium p={[w * 0.2 - 0.9, 0.1, -d / 2 + 1.3]} accent={b.accent} shape={b.variant} />
       {big && <Podium p={[w * 0.2 + 0.9, 0.1, -d / 2 + 1.3]} accent={INK} shape={(b.variant + 1) % 3} />}
@@ -200,6 +301,7 @@ function Stand({ b, w, d, staff }: { b: Booth; w: number; d: number; staff: bool
         <CuboidCollider args={[0.12, 1.8, d * 0.25]} position={[-w / 2 + 0.1, 1.8, -d / 4]} />
         <CuboidCollider args={[0.98, 0.6, 0.38]} position={[cx, 0.7, d / 2 - 1.25]} />
         {staff && <CuboidCollider args={[0.3, 0.9, 0.28]} position={[cx - 0.1, 1, d / 2 - 2.0]} />}
+        {GUIDE_BOOTHS.includes(b.id) && <CuboidCollider args={[0.26, 0.9, 0.24]} position={[guideLocal(b)[0], 1, guideLocal(b)[1]]} />}
         {d > 5 && <CuboidCollider args={[0.45, 0.6, 0.45]} position={[w / 2 - 1.5, 0.7, d / 2 - 1.9]} />}
         <CuboidCollider args={[0.1, 1.8, 0.1]} position={[w / 2 - 0.07, 1.8, d / 2 - 0.07]} />
         <CuboidCollider args={[0.1, 1.8, 0.1]} position={[-w / 2 + 0.07, 1.8, d / 2 - 0.07]} />
@@ -219,10 +321,12 @@ function Counter({ b, w, d, staff }: { b: Booth; w: number; d: number; staff: bo
       <RoundedBox args={[w - 0.35, 1.0, 0.5]} radius={0.05} position={[0, 0.6, d / 2 - 0.75]} castShadow><meshStandardMaterial color={WHITE} roughness={0.75} /></RoundedBox>
       <Box s={[w - 0.25, 0.045, 0.6]} p={[0, 1.12, d / 2 - 0.75]} c={INK} r={0.5} />
       <Text font={FONT_BOLD} position={[0, 0.66, d / 2 - 0.49]} fontSize={0.1} maxWidth={w - 0.5} textAlign="center" color={INK} anchorX="center" anchorY="middle">{b.exhibitor.shortName}</Text>
-      {staff && <Character outfit={WARDROBE[(b.id.charCodeAt(b.id.length - 1) + 3) % WARDROBE.length]} clip="Idle_Loop" timeOffset={b.rect.z} position={[0, 0.1, d / 2 - 1.5]} />}
+      {GUIDE_BOOTHS.includes(b.id)
+        ? <Guide b={b} p={[guideLocal(b)[0], 0.1, guideLocal(b)[1]]} />
+        : staff && <Character lanyard outfit={WARDROBE[(b.id.charCodeAt(b.id.length - 1) + 3) % WARDROBE.length]} clip="Idle_Loop" timeOffset={b.rect.z} position={[0, 0.1, d / 2 - 1.5]} />}
       <RigidBody type="fixed" colliders={false}>
         <CuboidCollider args={[w / 2 - 0.15, 0.6, 0.3]} position={[0, 0.7, d / 2 - 0.75]} />
-        {staff && <CuboidCollider args={[0.3, 0.9, 0.28]} position={[0, 1, d / 2 - 1.5]} />}
+        {(staff || GUIDE_BOOTHS.includes(b.id)) && <CuboidCollider args={[0.3, 0.9, 0.28]} position={[0, 1, d / 2 - 1.5]} />}
         <CuboidCollider args={[w / 2 - 0.1, 1.4, 0.08]} position={[0, 1.5, d / 2 - 2.6]} />
       </RigidBody>
     </>
@@ -247,8 +351,8 @@ function Lounge({ b }: { b: Booth }) {
         <RoundedBox args={[3.4, 1.04, 0.8]} radius={0.08} position={[0, 0.52, 0]} castShadow><meshStandardMaterial color={WHITE} roughness={0.7} /></RoundedBox>
         <Box s={[3.5, 0.05, 0.92]} p={[0, 1.065, 0]} c={INK} r={0.5} />
         <Text font={FONT_BOLD} position={[0, 0.58, 0.41]} fontSize={0.2} color={INK} anchorX="center" anchorY="middle" letterSpacing={0.04}>Information</Text>
-        <Character outfit={WARDROBE[1]} clip="Idle_Talking_Loop" position={[-0.6, 0, -0.8]} />
-        <Character outfit={WARDROBE[4]} clip="Idle_Loop" timeOffset={1.3} position={[0.8, 0, -0.8]} />
+        {GUIDE_BOOTHS.includes(b.id) ? <Guide b={b} p={[-0.6, 0, -0.8]} /> : <Character lanyard outfit={WARDROBE[1]} clip="Idle_Talking_Loop" position={[-0.6, 0, -0.8]} />}
+        <Character lanyard outfit={WARDROBE[4]} clip="Idle_Loop" timeOffset={1.3} position={[0.8, 0, -0.8]} />
       </group>
       {/* info totem */}
       <group position={[lx - 3.6, 0.06, deskZ + 0.4]}>
