@@ -51,14 +51,14 @@ export const booths: Booth[] = exhibitors.map((e, i) => {
   const open = openSide(e.booth);
   const [vx, vz] = SIDE_VEC[open];
   const kind: Booth["kind"] = /B66-/.test(e.booth) ? "counter" : /B67/.test(e.booth) ? "lounge" : "stand";
-  const reach = kind === "lounge" ? 0.6 : 1.5;
+  const reach = 1.5;
   return {
     id: e.id,
     kind,
     exhibitor: e,
     rect,
     open,
-    approach: kind === "lounge" ? [0.2, 25.6] : [rect.x + vx * (rect.w / 2 + reach), rect.z + vz * (rect.d / 2 + reach)],
+    approach: [rect.x + vx * (rect.w / 2 + reach), rect.z + vz * (rect.d / 2 + reach)],
     accent: ACCENTS[(i * 3) % ACCENTS.length],
     variant: i % 3,
   };

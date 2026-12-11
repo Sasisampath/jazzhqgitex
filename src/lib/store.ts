@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { Member } from "./adapters/auth";
+import type { Dir, P } from "./nav";
 
 export type Panel = null | "search" | "shortlist" | "join" | "profile" | "claim" | "avatar" | "people";
 export type AfterJoin = null | "research" | "search" | "avatar" | "person" | "directory";
@@ -34,6 +35,12 @@ type State = {
   accepted: Record<string, string>; // exhibitorId -> ISO time of disclaimer acceptance (session only)
   claims: Record<string, "pending-review">;
   category: string | null;
+  /** automatic walk in progress (the way-points live in `live.route`) */
+  route: null | { destId: string | null; label: string };
+  /** short status line under the destination bar, e.g. an unreachable destination */
+  notice: string | null;
+  /** which of forward, right, back, left are open from where the visitor stands (bit 0..3) */
+  ways: number;
   set: (p: Partial<State>) => void;
   enter: () => void;
   select: (id: string | null) => void;
@@ -68,6 +75,9 @@ export const useNav = create<State>((set, get) => ({
   accepted: {},
   claims: {},
   category: null,
+  route: null,
+  notice: null,
+  ways: 1,
   set: (p) => set(p),
   enter: () => {
     if (get().phase !== "landing") return;
@@ -118,8 +128,15 @@ export const live = {
   cam: { yaw: Math.PI, pitch: 0.32, dist: 6.5 },
   interact: 0, // incremented by the E key / prompt tap
   teleport: null as null | [number, number],
-  /** click-to-walk destination on the hall floor */
-  walkTo: null as null | [number, number],
+  /** which way the visitor and the camera face along the aisles (see nav.ts Dir) */
+  facing: 0 as Dir,
+  /** horizontal look-around offset in radians, only while standing still */
+  look: 0,
+  moving: false,
+  /** on-screen direction pad: 0 forward, 1 right, 2 back, 3 left, -1 released */
+  pad: -1,
+  /** active automatic walk */
+  route: null as null | { pts: P[]; i: number; dest: { id: string | null; label: string; face: Dir | null }; progress: number; tick: number },
   body: null as null | { handle: number },
   /** simulated positions of the roaming characters; never a real person's location */
   roamers: [] as { id: string; x: number; z: number }[],

@@ -15,7 +15,7 @@ npm run build
 
 `/` is the experience. `/lab` is an asset check page for characters and animation clips.
 
-Controls: `WASD` or arrows to walk, `Shift` to run, `Space` to jump, drag to look, wheel or pinch to zoom, `E` or `Enter` to meet the exhibitor you are standing near. On touch devices a joystick and a run button appear, and the scene runs in a lighter mode.
+Controls: `W`/`S` or the up and down arrows walk along the aisle, `A`/`D` or left and right take a branch at a junction, click or tap the floor to walk there, drag sideways to look around while standing, `E` or `Enter` to meet the exhibitor you are standing near, `Esc` to cancel a walk. On touch devices a direction pad appears, and the scene runs in a lighter mode.
 
 ## What is in the milestone
 
@@ -49,6 +49,19 @@ Screenshots at 1440 px and 390 px are in `docs/screenshots/`.
   - **Named roaming characters are off.** A person gets one only when their record has `publicAvatarEnabled: true` and `avatarConsent: "confirmed"`; today none do. For internal review only, `NEXT_PUBLIC_PREVIEW_NAMED_AVATARS=1` in `.env.local` shows the four proposed hosts and four participants with name labels on the generic guide model. Never set it in a public build.
 
 Screenshots 16–29 in `docs/screenshots/` cover these (30–39 are the latest named profiles, 40–48 People of GITEX; 48 is the local named-avatar preview).
+
+## Phase 3, Milestone A: guided movement (branch `phase-3`)
+
+The hall is now walked like a guided tour rather than a free-roam game. `phase-2-final` tags the state before this work.
+
+- **One navigation graph (`src/lib/nav.ts`):** 31 way-points and 34 straight aisle segments, built from the runner centre lines and each booth's approach point. Every segment is checked against booth footprints, the lounge, neighbouring stands, the directory wall and the hall walls with 0.85 m clearance; a segment that fails is left out and listed in `navReport()`. Manual movement and automatic routes use the same graph, and the companion will too.
+- **Movement (`Player.tsx`):** forward and back follow the aisle; left and right take a branch at a junction (or step to one within about 2 m). Jumping and running are gone. Ecctrl still does the physics; a visitor pushed off the network is put back on it. Holding back for a moment turns the visitor round.
+- **Routes (`src/lib/walk.ts`):** "Walk me there" and a click or tap on the floor walk the visitor along the shortest path (Dijkstra) instead of teleporting. A violet line and ring mark the route in the hall and on the mini-map, and the top-centre bar names the destination with a Cancel button. `Esc`, Cancel or any direction key stops the walk; a destination with no path, or a walk that stops making progress, reports that in a short notice. Teleporting remains only for restoring position after the demo sign-in.
+- **Camera (`CameraRig.tsx`):** fixed tilt and distance, no zoom. The view turns with the aisle being walked; a sideways drag looks up to about 110° either way while standing and recentres when walking.
+- **HUD:** destination bar top centre, mini-map with aisles and route bottom left, a four-way direction pad bottom right (key caps on desktop, large arrows on touch) that shows which ways are open, and a collapsible mini-map on phones. The analogue joystick, run button, zoom buttons and control hints were removed.
+- **Not changed yet (Milestones B and C):** leadership profiles, People of GITEX, booth guides and roaming guides are still present, and the conversation panel is as before.
+
+Screenshots 49–58 cover this milestone.
 
 ## Data provenance
 
@@ -116,7 +129,8 @@ Notes on the assets: the Quaternius base characters ship unclothed, so clothing 
 - No automated tests yet. Lint, type check and production build pass; the flows were checked by hand and by scripted browser captures at 1440 px and 390 px.
 - Exhibitor logos are not used (no permission); stands show names in type.
 - Leva is installed but unused and can be removed.
-- Click-to-walk has no path-finding: it walks straight and gives up when blocked.
+- The aisle centre lines are illustrative, like the hall shell. Booth interiors and the lounge cannot be entered; each booth is viewed from its aisle.
+- Anonymous visitors and the existing guides do not use the navigation graph yet and can cross the visitor's path.
 - The Kenney Furniture Kit was not integrated; furniture is still built from primitives.
 - The Quaternius base meshes are muscular "superhero" bodies with painted-on clothing. Clothed character models would need a different pack.
 

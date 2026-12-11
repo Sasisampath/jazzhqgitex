@@ -5,7 +5,8 @@ import { useMemo } from "react";
 import { Edges, Text, Instances, Instance } from "@react-three/drei";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { ACCENTS, ENTRANCES, HALL, LOUNGE, neighbours } from "@/lib/layout";
-import { live, useNav } from "@/lib/store";
+import { useNav } from "@/lib/store";
+import { startRoute } from "@/lib/walk";
 import { event, exhibitors } from "@/data/event";
 
 export const FONT_BOLD = "/fonts/inter-latin-700-normal.woff";
@@ -64,6 +65,10 @@ function useFloorTexture() {
     runner(-14.1, -35.9, 14.1, -33.2, SLATE);
     runner(-14.1, 32.2, 14.1, 35, SLATE);
     runner(-14.1, -1.6, 14.1, 1.0, VIOLET);
+    // the two inner aisles beside the C block, and the link from the doors to the first cross aisle
+    runner(-8.6, -33.2, -6.4, -1.6, SLATE);
+    runner(6.4, -33.2, 8.6, -1.6, SLATE);
+    runner(-1.1, -37.6, 1.1, -35.9, SLATE);
     for (const ex of ENTRANCES) runner(ex - 3, HALL.minZ, ex + 3, -35.9, VIOLET);
     // direction chevrons along the runners
     g.fillStyle = "rgba(255,255,255,0.7)";
@@ -264,12 +269,12 @@ function Directory() {
   );
 }
 
-/** Click or tap the floor to walk there. */
+/** Click or tap the floor to walk to the nearest point on the aisles. */
 const walkHere = (e: { delta: number; point: THREE.Vector3; stopPropagation: () => void }) => {
   const s = useNav.getState();
   if (s.phase !== "explore" || e.delta > 6 || s.panel) return;
   e.stopPropagation();
-  live.walkTo = [e.point.x, e.point.z];
+  startRoute([e.point.x, e.point.z], { id: null, label: "the spot you picked", face: null });
 };
 
 export function Hall() {

@@ -2,13 +2,13 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { Bookmark, Box, ChevronDown, Lock, LogOut, Map as MapIcon, Minus, Plus, RotateCcw, Search, Sparkles, UserRound, X } from "lucide-react";
-import { Joystick, VirtualButton } from "ecctrl/input";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bookmark, Box, ChevronDown, Compass, Lock, LogOut, Map as MapIcon, Navigation, Search, Sparkles, UserRound, X } from "lucide-react";
 import { event } from "@/data/event";
 import { hasMemberDetails, personFor, profileTitle } from "@/data/people";
 import { directoryById, directoryHasMemberDetails } from "@/data/directory";
 import { boothById } from "@/lib/layout";
 import { live, useNav } from "@/lib/store";
+import { cancelRoute } from "@/lib/walk";
 import { DemoAuth } from "@/lib/adapters/auth";
 import { DEFAULT_AVATAR } from "@/lib/store";
 import { MiniMap } from "./MiniMap";
@@ -133,35 +133,61 @@ function Prompt() {
   );
 }
 
-const Item = ({ k, label }: { k: string[]; label: string }) => (
-  <span className="flex items-center gap-1.5"><span className="flex gap-0.5">{k.map((x) => <span key={x} className="kbd">{x}</span>)}</span><span>{label}</span></span>
-);
+const PAD = [
+  { rel: 0, key: "W", label: "Walk forward", icon: ArrowUp, area: "col-start-2 row-start-1" },
+  { rel: 3, key: "A", label: "Go left", icon: ArrowLeft, area: "col-start-1 row-start-2" },
+  { rel: 2, key: "S", label: "Walk back", icon: ArrowDown, area: "col-start-2 row-start-2" },
+  { rel: 1, key: "D", label: "Go right", icon: ArrowRight, area: "col-start-3 row-start-2" },
+] as const;
 
-function Hints() {
-  const [show, setShow] = useState(true);
-  useEffect(() => {
-    const t = setTimeout(() => setShow(false), 22000);
-    return () => clearTimeout(t);
-  }, []);
-  if (!show) return null;
+/**
+ * Direction pad. Movement follows the aisles, so there are only four choices and the pad shows
+ * which of them are open from where the visitor stands. Large arrows on touch, key caps on desktop.
+ */
+function Pad({ touch }: { touch: boolean }) {
+  const ways = useNav((s) => s.ways);
+  const press = (rel: number) => (e: React.PointerEvent) => { e.preventDefault(); live.pad = rel; };
+  const release = () => { live.pad = -1; };
+  useEffect(() => () => { live.pad = -1; }, []);
   return (
-    <div className="surface fade pointer-events-auto flex items-center gap-4 rounded-xl py-2 pl-3.5 pr-1.5 text-[12px] text-[var(--ink-2)] max-lg:hidden">
-      <Item k={["W", "A", "S", "D"]} label="Move" />
-      <Item k={["Shift"]} label="Run" />
-      <Item k={["Drag"]} label="Look" />
-      <Item k={["E"]} label="Meet" />
-      <button aria-label="Hide controls" className="icon-btn !size-8" onClick={() => setShow(false)}><X size={14} /></button>
+    <div className={`pointer-events-auto ${touch ? "" : "surface rounded-2xl p-2.5"}`}>
+      <div className={`grid grid-cols-3 ${touch ? "gap-2" : "gap-1"}`} role="group" aria-label="Movement">
+        {PAD.map(({ rel, key, label, icon: Icon, area }) => {
+          const open = (ways & (1 << rel)) !== 0;
+          return (
+            <button key={key} aria-label={label} aria-disabled={!open} onPointerDown={press(rel)} onPointerUp={release} onPointerLeave={release} onPointerCancel={release} onContextMenu={(e) => e.preventDefault()}
+              className={`pad-btn ${area} ${touch ? "size-[58px] rounded-2xl" : "size-10 rounded-lg"} ${open ? "" : "pad-off"}`}>
+              {touch ? <Icon size={24} strokeWidth={2.4} /> : <span className="font-mono text-[13px] font-semibold">{key}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {!touch && <p className="mt-2 text-center text-[11.5px] leading-tight text-[var(--ink-2)]">Follow the aisles · <span className="kbd !h-[18px] !min-w-[18px] !text-[10px]">E</span> meet<br />Click the floor to walk there</p>}
     </div>
   );
 }
 
-function CameraControls() {
-  const zoom = (f: number) => (live.cam.dist = Math.min(16, Math.max(3.2, live.cam.dist * f)));
+/** Top centre: where the visitor is being walked to, with a way to stop. */
+function Destination() {
+  const route = useNav((s) => s.route);
+  const notice = useNav((s) => s.notice);
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => useNav.getState().set({ notice: null }), 4500);
+    return () => clearTimeout(t);
+  }, [notice]);
+  if (!route && !notice) return null;
+  const booth = boothById(route?.destId ?? null);
   return (
-    <div className="surface pointer-events-auto flex flex-col rounded-xl p-0.5 max-md:hidden">
-      <button aria-label="Zoom in" className="icon-btn !size-10" onClick={() => zoom(0.8)}><Plus size={17} /></button>
-      <button aria-label="Zoom out" className="icon-btn !size-10" onClick={() => zoom(1.25)}><Minus size={17} /></button>
-      <button aria-label="Reset camera" className="icon-btn !size-10" onClick={() => { live.cam.dist = 6.4; live.cam.pitch = 0.3; live.cam.yaw = live.player.heading + Math.PI; }}><RotateCcw size={15} /></button>
+    <div className="pointer-events-none absolute inset-x-0 top-[68px] z-10 flex flex-col items-center gap-2 px-3 min-[1380px]:top-5" aria-live="polite">
+      {route && (
+        <div className="surface rise pointer-events-auto flex h-12 max-w-full items-center gap-2.5 rounded-full pl-4 pr-1.5" style={{ animationDuration: ".3s" }}>
+          <Navigation size={15} className="shrink-0 text-[var(--brand)]" fill="currentColor" />
+          <span className="min-w-0 truncate text-[14px] text-[var(--ink)]"><span className="text-[var(--ink-2)]">Walking to </span><span className="font-semibold">{route.label}</span>{booth && <span className="ml-1.5 font-mono text-[12px] text-[var(--ink-2)]">{booth.id.replace("H35-", "")}</span>}</span>
+          <button className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[var(--ink)] px-3.5 text-[13px] font-semibold text-white" onClick={() => cancelRoute()}><X size={14} />Cancel</button>
+        </div>
+      )}
+      {notice && <p className="surface rise pointer-events-auto rounded-full px-4 py-2 text-[13px] text-[var(--ink)]" role="status">{notice}</p>}
     </div>
   );
 }
@@ -174,6 +200,8 @@ export function Hud() {
   const busy = useNav((s) => !!s.selectedId || !!s.guide || !!s.personId);
   const { set } = useNav.getState();
   // The HUD only renders after the visitor has entered, so reading the device here cannot cause a hydration mismatch.
+  const [mapOpen, setMapOpen] = useState(true);
+  const routing = useNav((s) => !!s.route || !!s.notice);
   const [touch] = useState(() => typeof window !== "undefined" && (window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768));
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -221,26 +249,21 @@ export function Hud() {
 
       {view === "3d" && (
         <>
-          <div className={`absolute bottom-0 left-0 p-3 md:p-5 ${touch ? "max-md:top-[64px] max-md:bottom-auto" : ""}`}>
-            {!(touch && (busy || panel)) && <MiniMap width={touch ? 76 : 148} compact={touch} />}
+          <Destination />
+          <div className={`absolute bottom-0 left-0 p-3 md:p-5 ${touch ? `max-md:bottom-auto ${routing ? "max-md:top-[122px]" : "max-md:top-[64px]"}` : ""}`}>
+            {touch ? (
+              !(busy || panel) && (mapOpen ? (
+                <div className="relative">
+                  <MiniMap width={76} compact />
+                  <button aria-label="Hide mini-map" className="surface pointer-events-auto absolute -right-3 -top-2 grid size-7 place-items-center rounded-full" onClick={() => setMapOpen(false)}><X size={13} /></button>
+                </div>
+              ) : (
+                <button aria-label="Show mini-map" className="surface pointer-events-auto grid size-11 place-items-center rounded-xl" onClick={() => setMapOpen(true)}><Compass size={18} /></button>
+              ))
+            ) : <MiniMap width={148} />}
           </div>
-          <div className={`absolute inset-x-0 flex justify-center px-3 ${touch ? "bottom-[190px]" : "bottom-6"} ${busy ? "md:pr-[420px]" : ""}`}><Prompt /></div>
-          <div className="absolute bottom-0 right-0 flex items-end gap-2.5 p-5 max-md:hidden">{!busy && <><Hints /><CameraControls /></>}</div>
-          {touch && !busy && panel === null && (
-            <div className="pointer-events-auto">
-              <Joystick
-                joystickWrapperStyle={{ left: 10, bottom: 14, width: 160, height: 160 }}
-                joystickBaseStyle={{ width: 104, height: 104, background: "rgba(251,250,247,.5)", border: "1.5px solid rgba(16,24,40,.22)", backdropFilter: "blur(6px)" }}
-                joystickKnobStyle={{ width: 52, height: 52, background: "#fff", boxShadow: "0 4px 14px rgba(16,24,40,.25)" }}
-              />
-              <VirtualButton
-                id="run"
-                label="Run"
-                buttonWrapperStyle={{ right: 22, bottom: 42, width: 68, height: 68, background: "rgba(251,250,247,.5)", border: "1.5px solid rgba(16,24,40,.22)" }}
-                buttonCapStyle={{ width: 50, height: 50, background: "#131315", color: "#fff", fontSize: 12, fontWeight: 600 }}
-              />
-            </div>
-          )}
+          <div className={`absolute inset-x-0 flex justify-center px-3 ${touch ? "bottom-[156px]" : "bottom-6"} ${busy ? "md:pr-[420px]" : ""}`}><Prompt /></div>
+          {!busy && panel === null && <div className={`absolute bottom-0 right-0 ${touch ? "p-4" : "p-5"}`}><Pad touch={touch} /></div>}
         </>
       )}
     </div>

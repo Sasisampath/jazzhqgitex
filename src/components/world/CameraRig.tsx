@@ -7,6 +7,10 @@ import { useRapier } from "@react-three/rapier";
 import { HALL } from "@/lib/layout";
 import { live, useNav } from "@/lib/store";
 
+/** The one viewing angle used while exploring. */
+const PITCH = 0.3;
+/** How far the view may be turned to either side while standing still. */
+const LOOK_MAX = 1.9;
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const target = new THREE.Vector3();
 const want = new THREE.Vector3();
@@ -17,7 +21,7 @@ const from = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 30 };
  * One camera, three behaviours:
  *  landing  – slow cinematic drift around the pavilion
  *  entering – eased move down to the visitor
- *  explore  – third-person follow; drag to look, wheel/pinch to zoom
+ *  explore  – third-person follow at a fixed tilt; the view turns with the aisle, drag sideways to look around when standing
  */
 export function CameraRig() {
   const { camera, gl, size } = useThree();
@@ -37,38 +41,25 @@ export function CameraRig() {
       from.fov = cam.fov;
       t0.current = performance.now();
       live.cam.yaw = Math.PI;
-      live.cam.pitch = 0.3;
-      live.cam.dist = size.width < 700 ? 7.4 : 6.4;
+      live.facing = 0;
+      live.look = 0;
     }
   }, [phase, cam, size.width]);
 
-  // look + zoom input
+  // look-around: a horizontal drag turns the view while the visitor stands still. No tilt, no zoom.
   useEffect(() => {
     const el = gl.domElement;
-    const pts = new Map<number, { x: number; y: number }>();
-    let pinch = 0;
-    const down = (e: PointerEvent) => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinch = 0; };
-    const up = (e: PointerEvent) => { pts.delete(e.pointerId); pinch = 0; };
+    let last: { id: number; x: number } | null = null;
+    const down = (e: PointerEvent) => { last = { id: e.pointerId, x: e.clientX }; };
+    const up = (e: PointerEvent) => { if (last?.id === e.pointerId) last = null; };
     const move = (e: PointerEvent) => {
-      const p = pts.get(e.pointerId);
-      if (!p || useNav.getState().phase !== "explore") return;
-      const dx = e.clientX - p.x, dy = e.clientY - p.y;
-      p.x = e.clientX; p.y = e.clientY;
-      if (pts.size === 2) {
-        const [a, b] = [...pts.values()];
-        const d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (pinch) live.cam.dist = THREE.MathUtils.clamp(live.cam.dist * (pinch / d), 3.2, 16);
-        pinch = d;
-        return;
-      }
-      live.cam.yaw -= dx * 0.0052;
-      live.cam.pitch = THREE.MathUtils.clamp(live.cam.pitch + dy * 0.004, 0.06, 1.25);
+      if (!last || last.id !== e.pointerId) return;
+      const dx = e.clientX - last.x;
+      last.x = e.clientX;
+      if (useNav.getState().phase !== "explore" || live.moving) return;
+      live.look = THREE.MathUtils.clamp(live.look - dx * 0.0048, -LOOK_MAX, LOOK_MAX);
     };
-    const wheel = (e: WheelEvent) => {
-      if (useNav.getState().phase !== "explore") return;
-      e.preventDefault();
-      live.cam.dist = THREE.MathUtils.clamp(live.cam.dist * (1 + Math.sign(e.deltaY) * 0.08), 3.2, 16);
-    };
+    const wheel = (e: WheelEvent) => e.preventDefault();
     el.addEventListener("pointerdown", down);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
@@ -93,7 +84,15 @@ export function CameraRig() {
     const cine = want.set(Math.sin(a) * 32, 10 + Math.sin(t * 0.13) * 1.5, Math.cos(a) * 40);
     const cineLook = look.set(0, 1.2, 1);
 
-    // follow pose
+    // follow pose: one fixed tilt and distance; the heading follows the aisle being walked
+    if (s.phase === "explore") {
+      if (live.moving) live.look = THREE.MathUtils.damp(live.look, 0, 5, dt);
+      const goal = live.facing * (Math.PI / 2) + Math.PI + live.look;
+      const diff = Math.atan2(Math.sin(goal - live.cam.yaw), Math.cos(goal - live.cam.yaw));
+      live.cam.yaw += diff * (1 - Math.exp(-dt * 3.6));
+    }
+    live.cam.pitch = PITCH;
+    live.cam.dist = size.width < 700 ? 7.4 : 6.4;
     const { yaw, pitch, dist } = live.cam;
     target.set(live.player.x, 1.5, live.player.z);
 

@@ -4,23 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight, BookOpen, Bookmark, BookmarkCheck, Briefcase, Building2, ChevronRight, CircleDashed, Footprints, Info, Link2, Lock, MessageSquareText, Send, UserRound, X } from "lucide-react";
 import { event, exhibitorById, type Exhibitor } from "@/data/event";
 import { hasMemberDetails, personFor, profileTitle } from "@/data/people";
-import { boothById, guides } from "@/lib/layout";
+import { boothById } from "@/lib/layout";
 import { DISCLAIMER, SimulatedGuide, type GuideAnswer } from "@/lib/adapters/guide";
-import { live, useNav } from "@/lib/store";
+import { useNav } from "@/lib/store";
+import { walkToBooth } from "@/lib/walk";
 
 export const shell = "surface !bg-[var(--paper)] panel-in pointer-events-auto absolute z-30 flex flex-col overflow-hidden md:right-5 md:top-[76px] md:bottom-5 md:w-[400px] md:rounded-2xl max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[68dvh] max-md:rounded-t-2xl max-md:border-x-0 max-md:border-b-0";
 
-export function walkTo(id: string) {
-  const b = boothById(id);
-  if (!b) return;
-  live.teleport = b.approach;
-  // face the booth's profile character when it has one, otherwise the middle of the stand
-  const g = guides.find((x) => x.id === id);
-  const dx = (g ? g.x : b.rect.x) - b.approach[0], dz = (g ? g.z : b.rect.z) - b.approach[1];
-  live.cam.yaw = Math.atan2(-dx, -dz);
-  live.cam.pitch = 0.28;
-  useNav.getState().set({ view: "3d", panel: null });
-}
+/** "Walk me there": a continuous walk along the aisles (see lib/walk.ts). */
+export const walkTo = (id: string) => walkToBooth(id);
 
 function Monogram({ e }: { e: Exhibitor }) {
   const b = boothById(e.id);
