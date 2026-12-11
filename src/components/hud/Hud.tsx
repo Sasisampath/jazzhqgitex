@@ -89,7 +89,6 @@ function HallPill() {
 /** Bottom centre: the one thing the visitor can do here, which is to ask the guide about the stand beside them. */
 function Prompt() {
   const nearId = useNav((s) => s.nearId);
-  const selectedId = useNav((s) => s.selectedId);
   const guide = useNav((s) => s.guide);
   const member = useNav((s) => !!s.member);
   const b = boothById(nearId);
@@ -100,7 +99,7 @@ function Prompt() {
       <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--brand)] text-white md:hidden"><MessageSquareText size={15} /></span>
       <span className="whitespace-nowrap text-[14px] font-medium text-[var(--ink)]">Ask your guide</span>
       <span className="min-w-0 truncate text-[12.5px] text-[var(--ink-2)]">{b.exhibitor.shortName} · {b.id.replace("H35-", "")}</span>
-      {!member && selectedId === b.id && <Lock size={14} className="shrink-0 text-[var(--brand)]" aria-label="For JazzHQ members" />}
+      {!member && <Lock size={14} className="shrink-0 text-[var(--brand)]" aria-label="For JazzHQ members" />}
     </button>
   );
 }

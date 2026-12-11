@@ -104,10 +104,10 @@ export const useNav = create<State>((set, get) => ({
   },
   ask: (id) => {
     const s = get();
-    // Guests see the company profile first; asking again (or being a member) goes on to the guide.
-    const again = s.selectedId === id;
-    if (!again) s.select(id);
-    if (again || s.member) get().research();
+    // One step for everyone: the stand becomes the context, then members reach the guide and guests
+    // are offered membership with that stand kept, so joining lands them in the same conversation.
+    if (s.selectedId !== id || s.guide) s.select(id);
+    get().research();
   },
   toggleShortlist: (id) => {
     const s = get();

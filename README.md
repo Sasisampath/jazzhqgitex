@@ -74,6 +74,18 @@ Screenshots 49–58 cover this milestone.
 
 Screenshots 59–68 cover this milestone.
 
+## Phase 3, Milestone C: company conversation
+
+- **One guide, 19 companies:** the conversation is always with the JazzHQ Guide. A card at the top states which company it is about (name, hall, booth, listed products and solutions), built from the directory entry.
+- **Guests:** one "Ask your guide" now opens membership directly, titled with the company, and joining continues to that company's disclaimer and conversation.
+- **Answers (`src/lib/adapters/guide.ts`):** still the simulated adapter, answering only from the public directory entry. Every answer cites its source. Anything outside the entry gets "I don't know, and I won't guess" under a "No sourced answer" label. An unrelated "what is…" question used to return the company description; it is now declined.
+- **Suggested questions:** generated per company (what they do, what they list, where the booth is, one listed category, contact), and each disappears once asked. A test checks that every suggestion for all 19 exhibitors has a sourced answer.
+- **Connection action:** a website link appears only for exhibitors whose directory entry has one. There is no other contact route in the data, so none is offered.
+- **History:** one conversation per exhibitor, kept for the session. If the visitor walks to a different stand with a conversation open, a one-tap line offers to switch to that company.
+- **Unchanged:** membership gate, disclaimer acceptance per exhibitor, shortlist, simulated-demo labelling. No live AI or Marketplace connection.
+
+Screenshots 69–74 cover this milestone.
+
 ## Data provenance
 
 Three tiers are kept apart in code and in the interface.
