@@ -134,7 +134,7 @@ export function CameraRig() {
     cam.lookAt(lookAt.current);
 
     // keep the subject clear of the UI: landing copy sits left, the profile panel sits right
-    const goal = !wide ? 0 : s.phase === "landing" ? -size.width * 0.2 : s.selectedId || s.guide || s.personId ? size.width * 0.14 : 0;
+    const goal = !wide ? 0 : s.phase === "landing" ? -size.width * 0.2 : s.selectedId || s.guide ? size.width * 0.14 : 0;
     offset.current = THREE.MathUtils.damp(offset.current, goal, 4, dt);
     if (Math.abs(offset.current) > 0.5) cam.setViewOffset(size.width, size.height, offset.current, 0, size.width, size.height);
     else if (cam.view?.enabled) cam.clearViewOffset();

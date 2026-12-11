@@ -54,7 +54,7 @@ function serve(approach: P): P {
   return [Math.round(best[0] * 100) / 100, Math.round(best[1] * 100) / 100];
 }
 
-const solids: { name: string; r: Rect }[] = [
+const SOLIDS: { name: string; r: Rect }[] = [
   ...booths.filter((b) => b.kind !== "lounge").map((b) => ({ name: b.id, r: b.rect })),
   { name: "lounge", r: LOUNGE },
   { name: "directory wall", r: DIRECTORY_WALL },
@@ -62,7 +62,7 @@ const solids: { name: string; r: Rect }[] = [
 ];
 
 /** First obstacle an axis-aligned segment comes too close to, or null when the segment is clear. */
-function blocked(a: P, b: P): string | null {
+function blocked(a: P, b: P, solids: { name: string; r: Rect }[]): string | null {
   const x0 = Math.min(a[0], b[0]) - CLEARANCE, x1 = Math.max(a[0], b[0]) + CLEARANCE;
   const z0 = Math.min(a[1], b[1]) - CLEARANCE, z1 = Math.max(a[1], b[1]) + CLEARANCE;
   if (x0 < HALL.minX || x1 > HALL.maxX || z0 < HALL.minZ || z1 > HALL.maxZ) return "hall wall";
@@ -72,7 +72,11 @@ function blocked(a: P, b: P): string | null {
   return null;
 }
 
-function build() {
+export type Graph = ReturnType<typeof buildNav>;
+
+/** Builds the network. `extra` adds obstacles; tests use it to prove that blocked segments are left out. */
+export function buildNav(extra: Rect[] = []) {
+  const solids = [...SOLIDS, ...extra.map((r, i) => ({ name: `obstacle ${i}`, r }))];
   const pts: { p: P; booth: string | null }[] = [];
   const add = (p: P, booth: string | null = null) => {
     const hit = pts.find((q) => Math.hypot(q.p[0] - p[0], q.p[1] - p[1]) < 0.05);
@@ -96,7 +100,7 @@ function build() {
     const on = nodes.filter((n) => onRun(n.p, run)).sort((m, n) => (vertical ? m.p[1] - n.p[1] : m.p[0] - n.p[0]));
     for (let i = 0; i + 1 < on.length; i++) {
       const a = on[i], b = on[i + 1];
-      const why = blocked(a.p, b.p);
+      const why = blocked(a.p, b.p, solids);
       if (why) { rejected.push({ from: a.p, to: b.p, reason: why }); continue; }
       edges.push({ a: a.id, b: b.id, len: Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1]) });
       a.out[vertical ? 0 : 1] = b.id;
@@ -108,7 +112,8 @@ function build() {
   return { nodes, edges, rejected, boothNode };
 }
 
-export const nav = build();
+export const nav = buildNav();
+const defaultNav = nav;
 export const START_NODE = nav.nodes.find((n) => Math.abs(n.p[0] - SPAWN[0]) < 0.05 && Math.abs(n.p[1] - SPAWN[2]) < 0.05)!.id;
 
 /** Where a visitor stands for a booth, and which way they turn to face it. */
@@ -126,7 +131,7 @@ export function boothStop(id: string): { p: P; face: Dir } | null {
 export type Spot = { edge: number; t: number; p: P; node: number | null; off: number };
 
 /** Nearest place on the network to a world position. */
-export function locate(x: number, z: number): Spot {
+export function locate(x: number, z: number, nav: Graph = defaultNav): Spot {
   let best: Spot = { edge: 0, t: 0, p: nav.nodes[0].p, node: null, off: Infinity };
   nav.edges.forEach((e, i) => {
     const a = nav.nodes[e.a].p, b = nav.nodes[e.b].p;
@@ -158,9 +163,9 @@ export function exits(s: Spot): (number | null)[] {
  * Shortest route along the network between two world positions (Dijkstra; the graph has ~40 nodes).
  * Returns the way-points to walk through, ending on the network at the point nearest to `to`.
  */
-export function findRoute(from: P, to: P): P[] | null {
-  const s = locate(from[0], from[1]);
-  const g = locate(to[0], to[1]);
+export function findRoute(from: P, to: P, nav: Graph = defaultNav): P[] | null {
+  const s = locate(from[0], from[1], nav);
+  const g = locate(to[0], to[1], nav);
   if (s.edge === g.edge) return [s.p, g.p];
   const se = nav.edges[s.edge], ge = nav.edges[g.edge];
   const dist = new Map<number, number>([[se.a, s.t * se.len], [se.b, (1 - s.t) * se.len]]);
@@ -189,7 +194,7 @@ export function findRoute(from: P, to: P): P[] | null {
   const out: P[] = [];
   for (const p of chain) {
     const a = out[out.length - 2], b = out[out.length - 1];
-    if (b && Math.hypot(p[0] - b[0], p[1] - b[1]) < 0.05) continue;
+    if (b && Math.hypot(p[0] - b[0], p[1] - b[1]) < 1e-6) continue; // (a looser test would let a route cut a corner)
     if (a && b && Math.abs((b[0] - a[0]) * (p[1] - b[1]) - (b[1] - a[1]) * (p[0] - b[0])) < 1e-6 && (b[0] - a[0]) * (p[0] - b[0]) + (b[1] - a[1]) * (p[1] - b[1]) > 0) out.pop();
     out.push(p);
   }
@@ -198,8 +203,18 @@ export function findRoute(from: P, to: P): P[] | null {
 
 export const routeLength = (pts: P[]) => pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
 
-/** Self-check used by the test hook and logged once in development. */
-export function navReport() {
+/** A point on the network about `d` metres from `p`, used to stand a follower beside the visitor. */
+export function standNear(p: P, d: number, nav: Graph = defaultNav): P {
+  const s = locate(p[0], p[1], nav);
+  const e = nav.edges[s.edge];
+  const a = nav.nodes[e.a].p, b = nav.nodes[e.b].p;
+  const toB = (1 - s.t) * e.len, toA = s.t * e.len;
+  const t = toB >= d ? s.t + d / e.len : toA >= d ? s.t - d / e.len : toB > toA ? 1 : 0;
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+}
+
+/** Self-check used by the tests and the QA hook. */
+export function navReport(nav: Graph = defaultNav) {
   const reach = new Set<number>([START_NODE]);
   const stack = [START_NODE];
   while (stack.length) for (const v of nav.nodes[stack.pop()!].out) if (v !== null && !reach.has(v)) { reach.add(v); stack.push(v); }

@@ -9,7 +9,7 @@ import { DEFAULT_AVATAR, useNav } from "@/lib/store";
 
 const field = "h-12 w-full rounded-xl border border-[var(--input)] bg-white px-3.5 text-[15px] outline-none placeholder:text-[var(--ink-3)] focus:border-[var(--brand)]";
 const VALUE = [
-  ["Research before you meet", "Ask each exhibitor's AI guide your questions and arrive with the right ones left."],
+  ["Research before you meet", "Ask your JazzHQ guide about each exhibitor and arrive with the right questions left."],
   ["Shortlist and plan", "Save the stands worth your time and see them on the map."],
   ["Stay in the room", "Side events and Jazz Club invitations, where partners make them available."],
 ];
@@ -17,8 +17,6 @@ const VALUE = [
 const JOIN_TITLE: Record<string, string> = {
   research: "Join to research this exhibitor.",
   avatar: "Join to save your avatar.",
-  person: "Join to unlock founder profiles.",
-  directory: "Join to unlock member details.",
 };
 
 export function JoinDialog() {

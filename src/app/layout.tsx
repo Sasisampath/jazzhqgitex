@@ -7,7 +7,7 @@ const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "JazzHQ Navigator — GITEX Global 2026",
-  description: "Talk before you walk. Preview the exhibition, meet exhibitors and ask their AI guides before you meet in person.",
+  description: "Talk before you walk. Preview the exhibition, walk the hall with a JazzHQ guide and research exhibitors before you meet in person.",
   robots: { index: false, follow: false },
 };
 

@@ -1,5 +1,5 @@
 import { boothById } from "./layout";
-import { boothStop, findRoute, navReport, routeLength, type Dir, type P } from "./nav";
+import { boothStop, findRoute, locate, navReport, routeLength, type Dir, type P } from "./nav";
 import { live, useNav } from "./store";
 
 /**
@@ -52,4 +52,4 @@ export function finishRoute() {
 }
 
 // Test hook for local QA scripts only.
-if (typeof window !== "undefined") Object.assign((window as unknown as { __nav: object }).__nav, { walk: { walkToBooth, startRoute, cancelRoute, navReport } });
+if (typeof window !== "undefined") Object.assign((window as unknown as { __nav: object }).__nav, { walk: { walkToBooth, startRoute, cancelRoute, navReport, locate, findRoute, routeLength } });

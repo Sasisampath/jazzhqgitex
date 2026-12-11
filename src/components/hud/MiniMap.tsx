@@ -67,6 +67,9 @@ export function MiniMap({ width = 148, compact = false }: { width?: number; comp
         g.fillStyle = "#5e5ff1"; g.beginPath(); g.arc(X(end[0]), Z(end[1]), 3.2, 0, Math.PI * 2); g.fill();
         g.strokeStyle = "#fff"; g.lineWidth = 1.2; g.stroke();
       }
+      // the JazzHQ guide
+      g.fillStyle = "#5e5ff1"; g.strokeStyle = "#fff"; g.lineWidth = 1.2;
+      g.beginPath(); g.arc(X(live.companion.x), Z(live.companion.z), 2.6, 0, Math.PI * 2); g.fill(); g.stroke();
       g.save();
       g.translate(X(x), Z(z));
       // view cone: where the camera is looking

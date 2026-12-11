@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useKeyboardControls } from "@react-three/drei";
 import { Ecctrl, type EcctrlHandle } from "ecctrl";
-import { booths, guides, SPAWN } from "@/lib/layout";
+import { booths, SPAWN } from "@/lib/layout";
 import { exits, LANE, locate, nav, type Dir, type P } from "@/lib/nav";
 import { live, useNav } from "@/lib/store";
 import { cancelRoute, finishRoute } from "@/lib/walk";
@@ -57,6 +57,7 @@ export function Player() {
       h.body.setTranslation({ x: live.teleport[0], y: 1.2, z: live.teleport[1] }, true);
       h.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       live.teleport = null;
+      live.warp++;
     }
 
     const p = h.currPos;
@@ -195,14 +196,6 @@ export function Player() {
         const d = Math.hypot(p.x - b.approach[0], p.z - b.approach[1]);
         if (d < bestD) { bestD = d; best = b.id; }
       }
-      let guide: string | null = null;
-      let guideD = 3.6;
-      for (const g of guides) { const gd = Math.hypot(p.x - g.x, p.z - g.z); if (gd < guideD) { guideD = gd; guide = g.id; } }
-      // roaming characters compete with booth guides: only the single nearest one is offered
-      let roamer: string | null = null;
-      let roamerD = 3.0;
-      for (const ro of live.roamers) { const rd = Math.hypot(p.x - ro.x, p.z - ro.z); if (rd < roamerD) { roamerD = rd; roamer = ro.id; } }
-      if (roamer && guide) { if (roamerD <= guideD) guide = null; else roamer = null; }
       // which ways are open from here, relative to the way the visitor faces (for the direction pad)
       let ways = 0;
       for (let i = 0; i < 4; i++) {
@@ -215,19 +208,14 @@ export function Player() {
         if (open) ways |= 1 << i;
       }
       const s = useNav.getState();
-      if (s.nearId !== best || s.nearGuide !== guide || s.nearRoamer !== roamer || s.ways !== ways) s.set({ nearId: best, nearGuide: guide, nearRoamer: roamer, ways });
+      if (s.nearId !== best || s.ways !== ways) s.set({ nearId: best, ways });
     }
 
     if (interactSeen.current !== live.interact) {
       interactSeen.current = live.interact;
       const s = useNav.getState();
       if (s.phase !== "explore" || s.guide || s.panel) return;
-      if (s.nearRoamer) {
-        const named = s.nearRoamer.startsWith("person:") ? s.nearRoamer.slice(7) : null;
-        if (named) { if (s.personId !== named) s.openDirectory(named); }
-        else s.set({ panel: "people" });
-      } else if (s.nearGuide && !(s.selectedId === s.nearGuide && s.person)) s.openPerson(s.nearGuide);
-      else if (s.nearId && s.selectedId !== s.nearId) s.select(s.nearId);
+      if (s.nearId) s.ask(s.nearId);
     }
   });
 

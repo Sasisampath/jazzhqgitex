@@ -2,10 +2,8 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bookmark, Box, ChevronDown, Compass, Lock, LogOut, Map as MapIcon, Navigation, Search, Sparkles, UserRound, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bookmark, Box, ChevronDown, Compass, Lock, LogOut, Map as MapIcon, MessageSquareText, Navigation, Search, Sparkles, UserRound, X } from "lucide-react";
 import { event } from "@/data/event";
-import { hasMemberDetails, personFor, profileTitle } from "@/data/people";
-import { directoryById, directoryHasMemberDetails } from "@/data/directory";
 import { boothById } from "@/lib/layout";
 import { live, useNav } from "@/lib/store";
 import { cancelRoute } from "@/lib/walk";
@@ -88,48 +86,35 @@ function HallPill() {
   );
 }
 
+/** Bottom centre: the one thing the visitor can do here, which is to ask the guide about the stand beside them. */
 function Prompt() {
   const nearId = useNav((s) => s.nearId);
   const selectedId = useNav((s) => s.selectedId);
   const guide = useNav((s) => s.guide);
-  const nearGuide = useNav((s) => s.nearGuide);
-  const person = useNav((s) => s.person);
   const member = useNav((s) => !!s.member);
-  const nearRoamer = useNav((s) => s.nearRoamer);
-  const personId = useNav((s) => s.personId);
   const b = boothById(nearId);
-  if (guide) return null;
-  if (nearRoamer) {
-    const named = nearRoamer.startsWith("person:") ? directoryById(nearRoamer.slice(7)) : null;
-    if (named && personId === named.id) return null;
-    return (
-      <button key={nearRoamer} onClick={() => live.interact++} className="surface rise pointer-events-auto flex h-12 items-center gap-3 rounded-full pl-2 pr-5" style={{ animationDuration: ".3s" }}>
-        <span className="kbd h-8 min-w-8 rounded-full border-[var(--ink)] bg-[var(--ink)] text-white max-md:hidden">E</span>
-        <span className="grid size-8 place-items-center rounded-full bg-[var(--ink)] text-white md:hidden"><UserRound size={15} /></span>
-        <span className="text-[14px] font-medium text-[var(--ink)]">{named ? "View profile" : "View profiles"}</span>
-        {named ? <span className="max-w-[40vw] truncate text-[12.5px] text-[var(--ink-2)]">{named.name}</span> : <span className="text-[12.5px] text-[var(--ink-2)] max-md:hidden">People of GITEX</span>}
-        {!member && (named ? directoryHasMemberDetails(named) : true) && <Lock size={14} className="text-[var(--brand)]" aria-label="Some details are for members" />}
-      </button>
-    );
-  }
-  if (nearGuide && !(selectedId === nearGuide && person)) {
-    return (
-      <button key="guide" onClick={() => live.interact++} className="surface rise pointer-events-auto flex h-12 items-center gap-3 rounded-full pl-2 pr-5" style={{ animationDuration: ".3s" }}>
-        <span className="kbd h-8 min-w-8 rounded-full border-[var(--ink)] bg-[var(--ink)] text-white max-md:hidden">E</span>
-        <span className="grid size-8 place-items-center rounded-full bg-[var(--ink)] text-white md:hidden"><UserRound size={15} /></span>
-        <span className="text-[14px] font-medium text-[var(--ink)]">View {profileTitle(personFor(nearGuide)).toLowerCase()}</span>
-        {!member && hasMemberDetails(personFor(nearGuide)) && <Lock size={14} className="text-[var(--brand)]" aria-label="Some details are for members" />}
-      </button>
-    );
-  }
-  if (!b || selectedId === nearId) return null;
+  if (!b || guide) return null;
   return (
-    <button key={b.id} onClick={() => live.interact++} className="surface rise pointer-events-auto flex h-12 items-center gap-3 rounded-full pl-2 pr-5" style={{ animationDuration: ".3s" }}>
+    <button key={b.id} onClick={() => live.interact++} className="surface rise pointer-events-auto flex h-12 max-w-full items-center gap-3 rounded-full pl-2 pr-5" style={{ animationDuration: ".3s" }}>
       <span className="kbd h-8 min-w-8 rounded-full border-[var(--ink)] bg-[var(--ink)] text-white max-md:hidden">E</span>
-      <span className="grid size-8 place-items-center rounded-full bg-[var(--ink)] text-white md:hidden"><Box size={15} /></span>
-      <span className="text-[14px] font-medium text-[var(--ink)]">Meet {b.exhibitor.shortName}</span>
-      <span className="text-[12.5px] text-[var(--ink-2)]">{b.id.replace("H35-", "Booth ")}</span>
+      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--brand)] text-white md:hidden"><MessageSquareText size={15} /></span>
+      <span className="whitespace-nowrap text-[14px] font-medium text-[var(--ink)]">Ask your guide</span>
+      <span className="min-w-0 truncate text-[12.5px] text-[var(--ink-2)]">{b.exhibitor.shortName} · {b.id.replace("H35-", "")}</span>
+      {!member && selectedId === b.id && <Lock size={14} className="shrink-0 text-[var(--brand)]" aria-label="For JazzHQ members" />}
     </button>
+  );
+}
+
+/** Phones only: the guide's words, shown above the prompt because the guide itself may be off the narrow screen. */
+function Said() {
+  const say = useNav((s) => s.say);
+  const hidden = useNav((s) => !!s.selectedId || !!s.guide || !!s.panel);
+  if (!say || hidden) return null;
+  return (
+    <p key={say} role="status" className="surface rise max-w-[300px] rounded-2xl px-3.5 py-2.5 text-[13px] font-medium leading-snug text-[var(--ink)] md:hidden" style={{ animationDuration: ".3s" }}>
+      <span className="mb-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-[var(--brand)]"><i className="size-1.5 rounded-full bg-[var(--brand)]" />JazzHQ Guide</span>
+      {say}
+    </p>
   );
 }
 
@@ -162,7 +147,7 @@ function Pad({ touch }: { touch: boolean }) {
           );
         })}
       </div>
-      {!touch && <p className="mt-2 text-center text-[11.5px] leading-tight text-[var(--ink-2)]">Follow the aisles · <span className="kbd !h-[18px] !min-w-[18px] !text-[10px]">E</span> meet<br />Click the floor to walk there</p>}
+      {!touch && <p className="mt-2 text-center text-[11.5px] leading-tight text-[var(--ink-2)]">Follow the aisles · <span className="kbd !h-[18px] !min-w-[18px] !text-[10px]">E</span> ask your guide<br />Click the floor to walk there</p>}
     </div>
   );
 }
@@ -197,7 +182,7 @@ export function Hud() {
   const view = useNav((s) => s.view);
   const count = useNav((s) => s.shortlist.length);
   const panel = useNav((s) => s.panel);
-  const busy = useNav((s) => !!s.selectedId || !!s.guide || !!s.personId);
+  const busy = useNav((s) => !!s.selectedId || !!s.guide);
   const { set } = useNav.getState();
   // The HUD only renders after the visitor has entered, so reading the device here cannot cause a hydration mismatch.
   const [mapOpen, setMapOpen] = useState(true);
@@ -262,7 +247,7 @@ export function Hud() {
               ))
             ) : <MiniMap width={148} />}
           </div>
-          <div className={`absolute inset-x-0 flex justify-center px-3 ${touch ? "bottom-[156px]" : "bottom-6"} ${busy ? "md:pr-[420px]" : ""}`}><Prompt /></div>
+          <div className={`absolute inset-x-0 flex justify-center px-3 ${touch ? "bottom-[156px]" : "bottom-6"} ${busy ? "md:pr-[420px]" : ""}`}><div className="flex max-w-full flex-col items-center gap-2"><Said /><Prompt /></div></div>
           {!busy && panel === null && <div className={`absolute bottom-0 right-0 ${touch ? "p-4" : "p-5"}`}><Pad touch={touch} /></div>}
         </>
       )}

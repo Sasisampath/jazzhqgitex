@@ -15,7 +15,7 @@ npm run build
 
 `/` is the experience. `/lab` is an asset check page for characters and animation clips.
 
-Controls: `W`/`S` or the up and down arrows walk along the aisle, `A`/`D` or left and right take a branch at a junction, click or tap the floor to walk there, drag sideways to look around while standing, `E` or `Enter` to meet the exhibitor you are standing near, `Esc` to cancel a walk. On touch devices a direction pad appears, and the scene runs in a lighter mode.
+Controls: `W`/`S` or the up and down arrows walk along the aisle, `A`/`D` or left and right take a branch at a junction, click or tap the floor to walk there, drag sideways to look around while standing, `E` or `Enter` to ask your guide about the stand you are beside, `Esc` to cancel a walk. On touch devices a direction pad appears, and the scene runs in a lighter mode.
 
 ## What is in the milestone
 
@@ -31,6 +31,8 @@ Controls: `W`/`S` or the up and down arrows walk along the aisle, `A`/`D` or lef
 Screenshots at 1440 px and 390 px are in `docs/screenshots/`.
 
 ## Phase 2 additions
+
+> The people features described in this section (leadership profiles, People of GITEX, booth and roaming guides) were removed in Phase 3, Milestone B. They are described here as a record and remain in Git at the tag `phase-2-final`.
 
 - **Visitor identity:** guests explore with a default avatar. The profile control (top right) opens "Customise my avatar": four animated characters, a display name, and a demo join step, since personalisation is a member feature. Position and any open profile are restored after joining (`requestJoin` / `completeJoin` in `src/lib/store.ts`).
 - **People behind the products (pilot on booth C40):** a generic JazzHQ guide with a name label, a welcome bubble and an interaction ring appears as you approach. `E`, click or tap opens the founder profile panel. Labels hide when you move away or a wall is in the way. To extend, add booth ids to `GUIDE_BOOTHS` in `src/lib/layout.ts`.
@@ -59,9 +61,18 @@ The hall is now walked like a guided tour rather than a free-roam game. `phase-2
 - **Routes (`src/lib/walk.ts`):** "Walk me there" and a click or tap on the floor walk the visitor along the shortest path (Dijkstra) instead of teleporting. A violet line and ring mark the route in the hall and on the mini-map, and the top-centre bar names the destination with a Cancel button. `Esc`, Cancel or any direction key stops the walk; a destination with no path, or a walk that stops making progress, reports that in a short notice. Teleporting remains only for restoring position after the demo sign-in.
 - **Camera (`CameraRig.tsx`):** fixed tilt and distance, no zoom. The view turns with the aisle being walked; a sideways drag looks up to about 110° either way while standing and recentres when walking.
 - **HUD:** destination bar top centre, mini-map with aisles and route bottom left, a four-way direction pad bottom right (key caps on desktop, large arrows on touch) that shows which ways are open, and a collapsible mini-map on phones. The analogue joystick, run button, zoom buttons and control hints were removed.
-- **Not changed yet (Milestones B and C):** leadership profiles, People of GITEX, booth guides and roaming guides are still present, and the conversation panel is as before.
 
 Screenshots 49–58 cover this milestone.
+
+## Phase 3, Milestone B: one JazzHQ companion
+
+- **Removed from the product:** leadership and founder profiles, LinkedIn unlocking, the People of GITEX directory, named roaming characters, the guide at each booth, and people results in search. Their data files (`src/data/people.ts`, `src/data/directory.ts`, `src/data/gitex-2026-people.json`) and components were deleted from this branch, so none of it is in the client bundle. The earlier implementation is kept in Git at the tag `phase-2-final`.
+- **The companion (`src/components/world/Companion.tsx`, `src/lib/follow.ts`):** one guide in a generic business outfit waits at the doors, says "Hi! I'm your JazzHQ guide. Let's explore the exhibition together." and then follows the visitor. It has no physics body. It moves only along the aisle graph from Milestone A, about 1.5 m behind and a step to one side, walks or jogs to keep up, stops when the visitor stops, and is put back beside the visitor after the demo sign-in. It is an independent guide, not a representative of any exhibitor and not a likeness of anyone.
+- **At a stand:** when the visitor stops beside an exhibitor, the guide gives one short introduction built only from the directory entry (name, booth number, first listed category). It is not repeated while the visitor stays there. "Ask your guide" (`E`, a tap on the prompt, or a tap on the guide) opens the company profile, then the existing membership, disclaimer and simulated conversation flow.
+- **Company profile:** now carries the line "Internal preview data. Not from JazzHQ Marketplace."
+- **Unit tests:** `npm test` runs seven deterministic checks with Node's built-in runner (no new packages): graph connectivity, clearance of every segment, a route to all 19 booths, an unreachable destination, and the companion following to every booth without leaving the aisles.
+
+Screenshots 59–68 cover this milestone.
 
 ## Data provenance
 
@@ -130,7 +141,7 @@ Notes on the assets: the Quaternius base characters ship unclothed, so clothing 
 - Exhibitor logos are not used (no permission); stands show names in type.
 - Leva is installed but unused and can be removed.
 - The aisle centre lines are illustrative, like the hall shell. Booth interiors and the lounge cannot be entered; each booth is viewed from its aisle.
-- Anonymous visitors and the existing guides do not use the navigation graph yet and can cross the visitor's path.
+- Anonymous background visitors do not use the navigation graph and can cross the visitor's path. The companion has no collision body, so the visitor can walk past it.
 - The Kenney Furniture Kit was not integrated; furniture is still built from primitives.
 - The Quaternius base meshes are muscular "superhero" bodies with painted-on clothing. Clothed character models would need a different pack.
 
