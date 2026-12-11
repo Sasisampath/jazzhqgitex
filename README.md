@@ -15,7 +15,7 @@ npm run build
 
 `/` is the experience. `/lab` is an asset check page for characters and animation clips.
 
-Controls: `W`/`S` or the up and down arrows walk along the aisle, `A`/`D` or left and right take a branch at a junction, click or tap the floor to walk there, drag sideways to look around while standing, `E` or `Enter` to ask your guide about the stand you are beside, `Esc` to cancel a walk. On touch devices a direction pad appears, and the scene runs in a lighter mode.
+Controls: `W`/`S` or the up and down arrows walk along the aisle, hold `Shift` (or use the Run button) to run, `A`/`D` or left and right take a branch at a junction, click or tap the floor to walk there, drag sideways to look around while standing, `E` or `Enter` to ask your guide about the stand you are beside, `Esc` to cancel a walk. On touch devices a direction pad appears, and the scene runs in a lighter mode.
 
 ## What is in the milestone
 
@@ -99,6 +99,16 @@ An optional activity panel in the style of fitness rings. It is **off by default
 - **Attribution:** the SVG ring drawing follows the approach of [react-activity-rings](https://github.com/JonasDoesThings/react-activity-rings) by JonasDoesThings (MIT). No package was installed; persistence uses the `persist` middleware already in Zustand.
 
 Screenshots 75–82 cover this feature.
+
+## Run mode
+
+- **Control:** a Run button sits beside the direction pad (desktop and phone). A tap toggles running; it turns JazzHQ violet and reads "Running". On a keyboard, holding `Shift` runs for as long as it is held. Running mode changes the pace only: nothing moves until a direction is pressed or a route starts. Every visit starts in walking mode.
+- **Pace (`Player.tsx`):** walking 2.3 m/s, running 4.5 m/s, for manual movement and for routes alike. (Routes used to run at 4.6 m/s regardless; they now follow the chosen mode.) The visitor eases off before the end of an aisle and for the last 3 m of a route, so a run does not carry past a junction or a stand. Walk and jog animations cross-fade with hysteresis.
+- **Unchanged:** aisle restrictions, fixed camera tilt and distance, no jumping.
+- **Companion (`lib/follow.ts`):** takes the visitor's pace, walking behind a walker and jogging behind a runner, and adjusts its speed to hold a steady gap rather than stopping and starting.
+- **My Event Journey:** steps still come from distance, so running covers the same steps for the same path.
+
+Screenshots 83–88 cover this.
 
 ## Data provenance
 

@@ -200,3 +200,10 @@ body { font-feature-settings: "cv11", "ss01"; letter-spacing: -0.011em; }
 .pad-btn:active { transform: scale(.94); background: var(--brand); }
 .pad-btn.pad-off { background: rgba(251,250,247,.72); color: #a9a394; box-shadow: inset 0 0 0 1.5px rgba(16,24,40,.14); }
 .pad-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* Run mode button beside the direction pad: dark like the pad, JazzHQ violet while running */
+.run-btn { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; background: var(--ink); color: #fff; cursor: pointer; -webkit-user-select: none; user-select: none; touch-action: manipulation; box-shadow: 0 8px 20px -10px rgba(16,24,40,.6); transition: transform .08s, background .18s, box-shadow .18s; }
+.run-btn:active { transform: scale(.95); }
+.run-btn.run-on { background: #564EF0; box-shadow: 0 0 0 3px rgba(86,78,240,.22), 0 8px 20px -10px rgba(86,78,240,.7); }
+.run-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .run-btn { transition: none; } }

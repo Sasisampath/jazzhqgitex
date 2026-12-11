@@ -25,6 +25,9 @@ const SEGMENTS = 10;
  *  - A route (lib/walk.ts) is followed way-point by way-point on the same network.
  * Ecctrl still does the physics and the character turn; this component only decides where to head.
  */
+/** Pace in metres a second. Running is a mode (Run button or Shift); walking is the default. */
+export const WALK = 2.3, RUN = 4.5;
+
 export function Player() {
   const ecctrl = useRef<EcctrlHandle>(null);
   const model = useRef<CharacterHandle>(null);
@@ -33,6 +36,7 @@ export function Player() {
   const held = useRef(-1);
   const go = useRef<Dir | null>(null);
   const back = useRef(0);
+  const jogging = useRef(false);
   const marker = useRef<THREE.Group>(null);
   const line = useRef<THREE.Group>(null);
   const [, keys] = useKeyboardControls();
@@ -89,18 +93,21 @@ export function Player() {
     }
     if (go.current !== null && live.route) cancelRoute();
 
+    // running mode: the Run button, or Shift held. It changes the pace, never starts movement.
+    const fast = can && (s0.run || (!typing && !!k.run));
+    if (s0.running !== fast) s0.set({ running: fast });
+
     let tgt: P | null = null;
-    let auto = false, slow = false;
+    let slow = false;
     const r = live.route;
     if (r && can) {
       let d = Math.hypot(r.pts[r.i][0] - p.x, r.pts[r.i][1] - p.z);
       while (d < 0.5 && r.i < r.pts.length - 1) { r.i++; d = Math.hypot(r.pts[r.i][0] - p.x, r.pts[r.i][1] - p.z); }
       // slow to a walk for the last couple of metres so the visitor stops on the mark
-      slow = r.i === r.pts.length - 1 && d < 2.4;
+      slow = r.i === r.pts.length - 1 && d < (fast ? 3 : 1.6);
       if (r.i === r.pts.length - 1 && d < 0.22) { finishRoute(); h.body.setLinvel({ x: 0, y: 0, z: 0 }, true); }
       else {
         tgt = r.pts[r.i];
-        auto = true;
         // look down the stretch being walked
         const dx = tgt[0] - p.x, dz = tgt[1] - p.z;
         if (d > 0.9) live.facing = (Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : dz > 0 ? 0 : 2) as Dir;
@@ -114,13 +121,17 @@ export function Player() {
     } else if (go.current !== null) {
       const g = go.current;
       const next = ex[g];
-      if (next !== null) tgt = nav.nodes[next].p;
+      if (next !== null) {
+        tgt = nav.nodes[next].p;
+        // the aisle ends at that junction: ease off before it so a run does not carry past
+        slow = nav.nodes[next].out[g] === null && Math.hypot(tgt[0] - p.x, tgt[1] - p.z) < (fast ? 2.6 : 0);
+      }
       else if (spot.node === null) {
         // asked to turn between junctions: step to the nearer end of this stretch if it branches that way
         const e = nav.edges[spot.edge];
         for (const c of [e.a, e.b]) {
           const n = nav.nodes[c];
-          if (n.out[g] !== null && Math.hypot(n.p[0] - p.x, n.p[1] - p.z) < 2.2) tgt = n.p;
+          if (n.out[g] !== null && Math.hypot(n.p[0] - p.x, n.p[1] - p.z) < 2.2) { tgt = n.p; slow = true; }
         }
       }
       if (tgt) {
@@ -148,7 +159,10 @@ export function Player() {
       }
     }
     live.moving = !!tgt;
-    h.setMovement({ forward: false, backward: false, leftward: false, rightward: false, run: auto && !slow && !!tgt, jump: false, joystick: { x: jx, y: jy } });
+    const run = fast && !slow && !!tgt;
+    live.pace.speed = tgt ? (run ? RUN : WALK) : 0;
+    live.pace.running = run;
+    h.setMovement({ forward: false, backward: false, leftward: false, rightward: false, run, jump: false, joystick: { x: jx, y: jy } });
 
     // the network is the only place to stand: anything that pushes the visitor off it is undone
     if (spot.off > LANE + 0.9) {
@@ -187,8 +201,11 @@ export function Player() {
 
     // locomotion → animation
     const speed = h.moveSpeed;
-    const clip: Clip = speed > 3.7 ? "Jog_Fwd_Loop" : speed > 0.35 ? "Walk_Loop" : "Idle_Loop";
-    model.current?.play(clip, 0.22);
+    // hysteresis keeps the change between walk and jog from flickering while the pace settles
+    const jog = jogging.current ? speed > 2.9 : speed > 3.5;
+    jogging.current = jog;
+    const clip: Clip = jog ? "Jog_Fwd_Loop" : speed > 0.35 ? "Walk_Loop" : "Idle_Loop";
+    model.current?.play(clip, 0.3);
 
     if (frame.current++ % 6 === 0) {
       // nearest stand you can talk to
@@ -242,8 +259,8 @@ export function Player() {
         position={SPAWN}
         capsuleHalfHeight={0.5}
         capsuleRadius={0.3}
-        maxWalkVel={3}
-        maxRunVel={4.6}
+        maxWalkVel={WALK}
+        maxRunVel={RUN}
         enableToggleRun={false}
         jumpVel={0}
         followPlatform={false}

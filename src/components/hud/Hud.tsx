@@ -148,8 +148,31 @@ function Pad({ touch }: { touch: boolean }) {
           );
         })}
       </div>
-      {!touch && <p className="mt-2 text-center text-[11.5px] leading-tight text-[var(--ink-2)]">Follow the aisles · <span className="kbd !h-[18px] !min-w-[18px] !text-[10px]">E</span> ask your guide<br />Click the floor to walk there</p>}
+      {!touch && <p className="mt-2 text-center text-[11.5px] leading-tight text-[var(--ink-2)]">Follow the aisles · <span className="kbd !h-[18px] !min-w-[18px] !text-[10px]">E</span> ask your guide<br />Hold <span className="kbd !h-[18px] !text-[10px]">Shift</span> to run · click floor to walk</p>}
     </div>
+  );
+}
+
+/** A running figure. Lucide has no runner, so this is a small drawing of our own in the same line style. */
+const Runner = ({ size }: { size: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <circle cx="15.5" cy="4.5" r="1.8" fill="currentColor" stroke="none" />
+    <path d="M6.5 9.5 10.5 8l3.5 1.5 2 3 3 .5" />
+    <path d="M14 9.5 11.5 14l3 2.5.5 5" />
+    <path d="M11.5 14 9 17l-4.5.5" />
+  </svg>
+);
+
+/** Run mode. A tap toggles it; on a keyboard, holding Shift does the same for as long as it is held. */
+function RunButton({ touch }: { touch: boolean }) {
+  const on = useNav((s) => s.run);
+  const running = useNav((s) => s.running);
+  return (
+    <button aria-pressed={on} aria-label={running ? "Running. Switch to walking" : "Run"} onClick={() => useNav.getState().set({ run: !on })}
+      className={`run-btn pointer-events-auto ${running ? "run-on" : ""} ${touch ? "h-[58px] w-[64px] rounded-2xl" : "h-[58px] w-[68px] rounded-xl"}`}>
+      <Runner size={touch ? 22 : 20} />
+      <span className="text-[11px] font-semibold leading-none">{running ? "Running" : "Run"}</span>
+    </button>
   );
 }
 
@@ -252,7 +275,7 @@ export function Hud() {
           <div className={`absolute inset-x-0 flex justify-center px-3 ${touch ? "bottom-[156px]" : "bottom-6"} ${busy ? "md:pr-[420px]" : ""}`}><div className="flex max-w-full flex-col items-center gap-2"><Said /><Prompt /></div></div>
           {/* achievement note: above the prompt on desktop; on a phone at the top, clear of the bottom sheet */}
           {JOURNEY_ON && <div className={`absolute z-40 flex px-3 max-md:right-0 max-md:justify-end ${routing ? "max-md:top-[172px]" : "max-md:top-[114px]"} md:inset-x-0 md:bottom-[84px] md:justify-center ${busy ? "md:pr-[420px]" : ""}`}><JourneyToast /></div>}
-          {!busy && panel === null && <div className={`absolute bottom-0 right-0 ${touch ? "p-4" : "p-5"}`}><Pad touch={touch} /></div>}
+          {!busy && panel === null && <div className={`absolute bottom-0 right-0 flex items-end gap-2 ${touch ? "p-4" : "p-5"}`}><RunButton touch={touch} /><Pad touch={touch} /></div>}
         </>
       )}
     </div>

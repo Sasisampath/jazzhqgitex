@@ -33,6 +33,10 @@ type State = {
   notice: string | null;
   /** which of forward, right, back, left are open from where the visitor stands (bit 0..3) */
   ways: number;
+  /** running mode chosen with the Run button; walking is the default */
+  run: boolean;
+  /** running mode in effect right now: the Run button, or Shift held */
+  running: boolean;
   /** what the JazzHQ companion is saying right now, if anything */
   say: string | null;
   set: (p: Partial<State>) => void;
@@ -68,11 +72,13 @@ export const useNav = create<State>((set, get) => ({
   route: null,
   notice: null,
   ways: 1,
+  run: false,
+  running: false,
   say: null,
   set: (p) => set(p),
   enter: () => {
     if (get().phase !== "landing") return;
-    set({ phase: "entering" });
+    set({ phase: "entering", run: false, running: false });
     setTimeout(() => set({ phase: "explore" }), 2400);
   },
   select: (id) => set({ selectedId: id, guide: null, panel: id ? null : get().panel }),
@@ -131,6 +137,8 @@ export const live = {
   /** horizontal look-around offset in radians, only while standing still */
   look: 0,
   moving: false,
+  /** how fast the visitor is being moved (m/s, 0 when standing) and whether that is a run; the companion matches it */
+  pace: { speed: 0, running: false },
   /** on-screen direction pad: 0 forward, 1 right, 2 back, 3 left, -1 released */
   pad: -1,
   /** active automatic walk */

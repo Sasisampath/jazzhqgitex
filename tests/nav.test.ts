@@ -111,3 +111,37 @@ test("the companion waits while the visitor stands still, and rejoins after a te
   assert.ok(onNetwork(f.p));
   assert.ok(routeLength(findRoute(f.p, far)!) <= FOLLOW.far);
 });
+
+test("the companion matches the visitor's pace: walks with a walker, jogs with a runner, without stop-and-go", () => {
+  const dt = 1 / 30;
+  const route = findRoute(start, boothStop("H35-B67")!.p)!;
+  for (const [speed, running] of [[2.3, false], [4.5, true]] as const) {
+    const f = newFollower(greetingSpot(start));
+    let visitor: P = route[0], i = 1, started = false, stops = 0, elapsed = 0, jogged = 0, walked = 0, worst = 0;
+    while (i < route.length) {
+      let left = speed * dt;
+      while (i < route.length && left > 0) {
+        const d = Math.hypot(route[i][0] - visitor[0], route[i][1] - visitor[1]);
+        if (d <= left) { visitor = route[i++]; left -= d; }
+        else { visitor = [visitor[0] + ((route[i][0] - visitor[0]) / d) * left, visitor[1] + ((route[i][1] - visitor[1]) / d) * left]; left = 0; }
+      }
+      const was = f.going;
+      const gap = stepFollower(f, visitor, dt, undefined, { speed, running });
+      assert.ok(onNetwork(f.p) && clearance(f.p) >= CLEARANCE - 1e-6);
+      if (f.going) { started = true; if (f.jog) jogged++; else walked++; worst = Math.max(worst, gap); }
+      // (at the doors the visitor walks towards the waiting companion, which rightly lets them pass first)
+      if (started && was && !f.going && (elapsed += 0) > 5) stops++;
+      elapsed += dt;
+    }
+    assert.equal(stops, 0, `stopped ${stops} times behind a visitor moving at ${speed} m/s`);
+    assert.ok(worst < 4.2, `fell ${worst.toFixed(1)} m behind at ${speed} m/s`);
+    if (running) assert.ok(jogged > walked * 5, "should jog with a running visitor");
+    else assert.equal(jogged, 0, "should not jog behind a walking visitor");
+    // the visitor stops: the companion closes up and stops too
+    let t = 0;
+    for (; t < 10 && (f.going || t === 0); t += dt) stepFollower(f, visitor, dt, undefined, { speed: 0, running: false });
+    assert.ok(t < 10 && !f.going);
+    const rest = routeLength(findRoute(f.p, visitor)!);
+    assert.ok(rest >= FOLLOW.near - 0.05 && rest <= FOLLOW.far + 1e-6, `rest gap ${rest.toFixed(2)}`);
+  }
+});

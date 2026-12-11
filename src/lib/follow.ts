@@ -15,6 +15,8 @@ export const FOLLOW = {
   calm: 1.9,
   walk: 3.1,
   jog: 4.9,
+  /** the gap the companion settles at while both are moving */
+  cruise: 1.9,
   /** further than this (or no path): appear beside the visitor rather than walk */
   lost: 18,
   /** how far to the side of the centre line the companion is drawn; less than the path clearance */
@@ -25,8 +27,14 @@ export type Follower = { p: P; going: boolean; jog: boolean; v: number; dir: P }
 
 export const newFollower = (p: P): Follower => ({ p, going: false, jog: false, v: 0, dir: [0, 1] });
 
-/** Advances the follower by `dt` seconds towards `target`. Returns the gap left along the aisles. */
-export function stepFollower(f: Follower, target: P, dt: number, g: Graph = nav): number {
+export type Lead = { speed: number; running: boolean };
+
+/**
+ * Advances the follower by `dt` seconds towards `target`. Returns the gap left along the aisles.
+ * With `lead` (the visitor's pace) the follower matches it: it walks when the visitor walks and
+ * jogs when the visitor runs, easing its speed to hold the cruise gap instead of stopping and starting.
+ */
+export function stepFollower(f: Follower, target: P, dt: number, g: Graph = nav, lead?: Lead): number {
   const pts = findRoute(f.p, target, g);
   const gap = pts ? routeLength(pts) : Infinity;
   if (!pts || gap > FOLLOW.lost) {
@@ -37,9 +45,17 @@ export function stepFollower(f: Follower, target: P, dt: number, g: Graph = nav)
   }
   if (gap > FOLLOW.far) f.going = true;
   if (gap <= FOLLOW.near + 0.01) f.going = false;
-  if (gap > FOLLOW.hurry) f.jog = true;
-  if (gap < FOLLOW.calm) f.jog = false;
-  const want = f.going ? (f.jog ? FOLLOW.jog : FOLLOW.walk) : 0;
+  let want: number;
+  if (lead) {
+    // jog with a running visitor; also to catch up after falling well behind
+    if (lead.running || gap > FOLLOW.hurry + 1.6) f.jog = true;
+    else if (gap < FOLLOW.far) f.jog = false;
+    want = f.going ? Math.min(f.jog ? FOLLOW.jog : FOLLOW.walk, Math.max(1.4, lead.speed + (gap - FOLLOW.cruise) * 1.8)) : 0;
+  } else {
+    if (gap > FOLLOW.hurry) f.jog = true;
+    if (gap < FOLLOW.calm) f.jog = false;
+    want = f.going ? (f.jog ? FOLLOW.jog : FOLLOW.walk) : 0;
+  }
   f.v += (want - f.v) * Math.min(1, dt * 7);
   if (!f.going) { f.v = 0; return gap; }
   let left = Math.min(f.v * dt, gap - FOLLOW.near);

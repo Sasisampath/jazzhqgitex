@@ -78,7 +78,7 @@ export function Companion() {
       }
       // the guide waits at the doors until the visitor takes a first step
       if (s.hold && Math.hypot(you[0] - SPAWN[0], you[1] - SPAWN[2]) > 0.6) s.hold = false;
-      if (!s.hold) stepFollower(s.f, here, dt);
+      if (!s.hold) stepFollower(s.f, here, dt, undefined, live.pace);
     }
     const f = s.f;
 
@@ -103,7 +103,7 @@ export function Companion() {
       const p = 1 + Math.sin(now * 2.4) * 0.04;
       ring.current.scale.set(p, p, 1);
     }
-    const clip: Clip = f.going ? (f.v > 3.9 ? "Jog_Fwd_Loop" : "Walk_Loop") : s.kind ? "Idle_Talking_Loop" : "Idle_Loop";
+    const clip: Clip = f.going ? ((s.clip === "Jog_Fwd_Loop" ? f.v > 3.0 : f.v > 3.6) ? "Jog_Fwd_Loop" : "Walk_Loop") : s.kind ? "Idle_Talking_Loop" : "Idle_Loop";
     if (clip !== s.clip && model.current) { s.clip = clip; model.current.play(clip, 0.25); }
 
     if (s.tip) { s.tip = false; speak("tip", TIP, now, 6); }
