@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bookmark, Box, ChevronDown, Compass, Lock, LogOut, Map as MapIcon, MessageSquareText, Navigation, Search, Sparkles, UserRound, X } from "lucide-react";
 import { event } from "@/data/event";
 import { boothById } from "@/lib/layout";
+import { JOURNEY_ON } from "@/lib/journeyStore";
+import { EventJourney, JourneyToast } from "./EventJourney";
 import { live, useNav } from "@/lib/store";
 import { cancelRoute } from "@/lib/walk";
 import { DemoAuth } from "@/lib/adapters/auth";
@@ -244,9 +246,12 @@ export function Hud() {
               ) : (
                 <button aria-label="Show mini-map" className="surface pointer-events-auto grid size-11 place-items-center rounded-xl" onClick={() => setMapOpen(true)}><Compass size={18} /></button>
               ))
-            ) : <MiniMap width={148} />}
+            ) : <>{JOURNEY_ON && <EventJourney touch={false} />}<MiniMap width={148} /></>}
           </div>
+          {JOURNEY_ON && touch && !(busy || panel) && <div className={`absolute right-3 md:hidden ${routing ? "top-[122px]" : "top-[64px]"}`}><EventJourney touch /></div>}
           <div className={`absolute inset-x-0 flex justify-center px-3 ${touch ? "bottom-[156px]" : "bottom-6"} ${busy ? "md:pr-[420px]" : ""}`}><div className="flex max-w-full flex-col items-center gap-2"><Said /><Prompt /></div></div>
+          {/* achievement note: above the prompt on desktop; on a phone at the top, clear of the bottom sheet */}
+          {JOURNEY_ON && <div className={`absolute z-40 flex px-3 max-md:right-0 max-md:justify-end ${routing ? "max-md:top-[172px]" : "max-md:top-[114px]"} md:inset-x-0 md:bottom-[84px] md:justify-center ${busy ? "md:pr-[420px]" : ""}`}><JourneyToast /></div>}
           {!busy && panel === null && <div className={`absolute bottom-0 right-0 ${touch ? "p-4" : "p-5"}`}><Pad touch={touch} /></div>}
         </>
       )}

@@ -7,6 +7,7 @@ import { useKeyboardControls } from "@react-three/drei";
 import { Ecctrl, type EcctrlHandle } from "ecctrl";
 import { booths, SPAWN } from "@/lib/layout";
 import { exits, LANE, locate, nav, type Dir, type P } from "@/lib/nav";
+import { trackMove, trackVisit } from "@/lib/journeyStore";
 import { live, useNav } from "@/lib/store";
 import { cancelRoute, finishRoute } from "@/lib/walk";
 import { AVATARS, Character, type CharacterHandle, type Clip } from "./Character";
@@ -48,7 +49,7 @@ export function Player() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  useFrame((_, dt) => {
+  useFrame(({ clock }, dt) => {
     const h = ecctrl.current;
     if (!h?.body) return;
     live.body = h.body;
@@ -180,6 +181,7 @@ export function Player() {
 
     live.player.x = p.x;
     live.player.z = p.z;
+    if (s0.phase === "explore") trackMove(p.x, p.z, live.warp, clock.elapsedTime);
     fwd.set(0, 0, 1).applyQuaternion(h.currQuat);
     live.player.heading = Math.atan2(fwd.x, fwd.z);
 
@@ -209,6 +211,8 @@ export function Player() {
       }
       const s = useNav.getState();
       if (s.nearId !== best || s.ways !== ways) s.set({ nearId: best, ways });
+      // a visit is a stop beside a stand, however the visitor got there
+      if (best && !live.moving && !live.route && s.phase === "explore") trackVisit(best);
     }
 
     if (interactSeen.current !== live.interact) {

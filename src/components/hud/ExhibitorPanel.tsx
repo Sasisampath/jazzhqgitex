@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowUpRight, Bookmark, BookmarkCheck, CircleDashed, Footpri
 import { event, exhibitorById, type Exhibitor } from "@/data/event";
 import { boothById } from "@/lib/layout";
 import { DISCLAIMER, SimulatedGuide, type GuideAnswer } from "@/lib/adapters/guide";
+import { trackResearch } from "@/lib/journeyStore";
 import { useNav } from "@/lib/store";
 import { walkToBooth } from "@/lib/walk";
 
@@ -100,6 +101,7 @@ function Chat({ e }: { e: Exhibitor }) {
     setBusy(true);
     const answer = await SimulatedGuide.ask(e, q);
     setMsgs((m) => [...m, { from: "guide", text: answer.text, answer }]);
+    if (!answer.abstained) trackResearch(e.id); // only a sourced answer counts as research
     setBusy(false);
   };
   const asked = new Set(msgs.filter((m) => m.from === "you").map((m) => m.text));

@@ -116,9 +116,10 @@ export function Companion() {
     if (near) s.awaySince = now;
     else if (s.introFor && now - s.awaySince > 40) s.introFor = null;
     if (s.kind === "booth" && (near !== s.introFor || live.moving)) hush();
+    if (s.kind === "welcome" && near && standing) hush(); // at a stand, the introduction takes over
     if (s.kind === "tip" && live.moving) hush();
     // one introduction per visit to a stand: standing there longer does not repeat it
-    if (near && standing && near !== s.introFor && s.kind !== "welcome") {
+    if (near && standing && near !== s.introFor) {
       const text = boothIntro(near);
       if (text) { s.introFor = near; speak("booth", text, now); }
     }

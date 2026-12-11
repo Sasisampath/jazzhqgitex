@@ -86,6 +86,20 @@ Screenshots 59–68 cover this milestone.
 
 Screenshots 69–74 cover this milestone.
 
+## My Event Journey (feature flag, internal review)
+
+An optional activity panel in the style of fitness rings. It is **off by default**. Turn it on for a build with `NEXT_PUBLIC_EVENT_JOURNEY=1` (for example in `.env.local`), or for one browser tab by opening the page with `?journey=1`. When it is off there is no journey UI, no tracking and nothing written to storage.
+
+- **What it counts:** virtual steps (distance walked in the hall ÷ a nominal 0.75 m stride), unique booths visited (a stop beside a stand), unique companies researched (the guide gave a sourced answer; an "I don't know" does not count), and the current shortlist count.
+- **What it does not count:** the spawn, the entrance fly-in, teleports such as the position restore after sign-in, camera movement, and the companion's movement.
+- **Storage:** only `{ metres, visited, researched, unlocked }` in `sessionStorage`, keyed to this event. No names, positions, health or location data. It survives a refresh and the membership flow and ends with the tab.
+- **Performance:** distance is accumulated outside React; the store and storage are updated only when the whole-step count changes, at most about twice a second.
+- **Interface (`src/components/hud/EventJourney.tsx`):** a small three-ring indicator above the mini-map (a ring button at the top right on phones) opens a card (a bottom sheet on phones) with the rings, totals against targets of 100, 19 and 5, the shortlist count and six achievements. Totals keep counting past the targets. An achievement shows one small note for 4.5 s; there is no sound or full-screen effect, and ring animation is off under reduced-motion.
+- **Logic and tests:** `src/lib/journey.ts` is pure and covered by `tests/journey.test.ts`; `src/lib/journeyStore.ts` holds the flag, the session store and the three tracking calls made from `Player.tsx` and the conversation panel.
+- **Attribution:** the SVG ring drawing follows the approach of [react-activity-rings](https://github.com/JonasDoesThings/react-activity-rings) by JonasDoesThings (MIT). No package was installed; persistence uses the `persist` middleware already in Zustand.
+
+Screenshots 75–82 cover this feature.
+
 ## Data provenance
 
 Three tiers are kept apart in code and in the interface.
