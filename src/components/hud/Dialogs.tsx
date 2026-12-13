@@ -9,7 +9,7 @@ import { DEFAULT_AVATAR, useNav } from "@/lib/store";
 
 const field = "h-12 w-full rounded-xl border border-[var(--input)] bg-white px-3.5 text-[15px] outline-none placeholder:text-[var(--ink-3)] focus:border-[var(--brand)]";
 const VALUE = [
-  ["Research before you meet", "Ask each exhibitor's AI guide your questions and arrive with the right ones left."],
+  ["Research before you meet", "Ask your JazzHQ guide about each exhibitor and arrive with the right questions left."],
   ["Shortlist and plan", "Save the stands worth your time and see them on the map."],
   ["Stay in the room", "Side events and Jazz Club invitations, where partners make them available."],
 ];
@@ -17,8 +17,6 @@ const VALUE = [
 const JOIN_TITLE: Record<string, string> = {
   research: "Join to research this exhibitor.",
   avatar: "Join to save your avatar.",
-  person: "Join to unlock founder profiles.",
-  directory: "Join to unlock member details.",
 };
 
 export function JoinDialog() {
@@ -28,6 +26,7 @@ export function JoinDialog() {
 
 function JoinForm() {
   const afterJoin = useNav((s) => s.afterJoin);
+  const about = useNav((s) => (s.afterJoin === "research" ? exhibitorById(s.selectedId) : null));
   const [form, setForm] = useState(() => ({ name: useNav.getState().pending?.name ?? "", role: "", company: "" }));
   const [interests, setInterests] = useState<string[]>([]);
   const close = () => useNav.getState().set({ panel: null, afterJoin: null, pending: null, resume: null });
@@ -46,7 +45,7 @@ function JoinForm() {
           <div className="border-b border-[var(--line)] bg-[var(--sand)] p-6 md:border-b-0 md:border-r md:p-8">
             <p className="eyebrow">JazzHQ membership</p>
             <DialogTitle className="mt-3 text-[26px] font-semibold leading-[1.1] tracking-tight text-[var(--ink)]">
-              {(afterJoin && JOIN_TITLE[afterJoin]) || "Know who to meet before you land."}
+              {about ? `Join to ask your guide about ${about.shortName}.` : (afterJoin && JOIN_TITLE[afterJoin]) || "Know who to meet before you land."}
             </DialogTitle>
             <ul className="mt-6 space-y-4 max-md:hidden">
               {VALUE.map(([t, d]) => (

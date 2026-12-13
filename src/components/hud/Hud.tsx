@@ -2,13 +2,13 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { Bookmark, Box, ChevronDown, Lock, LogOut, Map as MapIcon, Minus, Plus, RotateCcw, Search, Sparkles, UserRound, X } from "lucide-react";
-import { Joystick, VirtualButton } from "ecctrl/input";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bookmark, Box, ChevronDown, Compass, Lock, LogOut, Map as MapIcon, MessageSquareText, Navigation, Search, Sparkles, UserRound, X } from "lucide-react";
 import { event } from "@/data/event";
-import { hasMemberDetails, personFor, profileTitle } from "@/data/people";
-import { directoryById, directoryHasMemberDetails } from "@/data/directory";
 import { boothById } from "@/lib/layout";
+import { JOURNEY_ON } from "@/lib/journeyStore";
+import { EventJourney, JourneyToast } from "./EventJourney";
 import { live, useNav } from "@/lib/store";
+import { cancelRoute } from "@/lib/walk";
 import { DemoAuth } from "@/lib/adapters/auth";
 import { DEFAULT_AVATAR } from "@/lib/store";
 import { MiniMap } from "./MiniMap";
@@ -88,80 +88,115 @@ function HallPill() {
   );
 }
 
+/** Bottom centre: the one thing the visitor can do here, which is to ask the guide about the stand beside them. */
 function Prompt() {
   const nearId = useNav((s) => s.nearId);
-  const selectedId = useNav((s) => s.selectedId);
   const guide = useNav((s) => s.guide);
-  const nearGuide = useNav((s) => s.nearGuide);
-  const person = useNav((s) => s.person);
   const member = useNav((s) => !!s.member);
-  const nearRoamer = useNav((s) => s.nearRoamer);
-  const personId = useNav((s) => s.personId);
   const b = boothById(nearId);
-  if (guide) return null;
-  if (nearRoamer) {
-    const named = nearRoamer.startsWith("person:") ? directoryById(nearRoamer.slice(7)) : null;
-    if (named && personId === named.id) return null;
-    return (
-      <button key={nearRoamer} onClick={() => live.interact++} className="surface rise pointer-events-auto flex h-12 items-center gap-3 rounded-full pl-2 pr-5" style={{ animationDuration: ".3s" }}>
-        <span className="kbd h-8 min-w-8 rounded-full border-[var(--ink)] bg-[var(--ink)] text-white max-md:hidden">E</span>
-        <span className="grid size-8 place-items-center rounded-full bg-[var(--ink)] text-white md:hidden"><UserRound size={15} /></span>
-        <span className="text-[14px] font-medium text-[var(--ink)]">{named ? "View profile" : "View profiles"}</span>
-        {named ? <span className="max-w-[40vw] truncate text-[12.5px] text-[var(--ink-2)]">{named.name}</span> : <span className="text-[12.5px] text-[var(--ink-2)] max-md:hidden">People of GITEX</span>}
-        {!member && (named ? directoryHasMemberDetails(named) : true) && <Lock size={14} className="text-[var(--brand)]" aria-label="Some details are for members" />}
-      </button>
-    );
-  }
-  if (nearGuide && !(selectedId === nearGuide && person)) {
-    return (
-      <button key="guide" onClick={() => live.interact++} className="surface rise pointer-events-auto flex h-12 items-center gap-3 rounded-full pl-2 pr-5" style={{ animationDuration: ".3s" }}>
-        <span className="kbd h-8 min-w-8 rounded-full border-[var(--ink)] bg-[var(--ink)] text-white max-md:hidden">E</span>
-        <span className="grid size-8 place-items-center rounded-full bg-[var(--ink)] text-white md:hidden"><UserRound size={15} /></span>
-        <span className="text-[14px] font-medium text-[var(--ink)]">View {profileTitle(personFor(nearGuide)).toLowerCase()}</span>
-        {!member && hasMemberDetails(personFor(nearGuide)) && <Lock size={14} className="text-[var(--brand)]" aria-label="Some details are for members" />}
-      </button>
-    );
-  }
-  if (!b || selectedId === nearId) return null;
+  if (!b || guide) return null;
   return (
-    <button key={b.id} onClick={() => live.interact++} className="surface rise pointer-events-auto flex h-12 items-center gap-3 rounded-full pl-2 pr-5" style={{ animationDuration: ".3s" }}>
+    <button key={b.id} onClick={() => live.interact++} className="surface rise pointer-events-auto flex h-12 max-w-full items-center gap-3 rounded-full pl-2 pr-5" style={{ animationDuration: ".3s" }}>
       <span className="kbd h-8 min-w-8 rounded-full border-[var(--ink)] bg-[var(--ink)] text-white max-md:hidden">E</span>
-      <span className="grid size-8 place-items-center rounded-full bg-[var(--ink)] text-white md:hidden"><Box size={15} /></span>
-      <span className="text-[14px] font-medium text-[var(--ink)]">Meet {b.exhibitor.shortName}</span>
-      <span className="text-[12.5px] text-[var(--ink-2)]">{b.id.replace("H35-", "Booth ")}</span>
+      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--brand)] text-white md:hidden"><MessageSquareText size={15} /></span>
+      <span className="whitespace-nowrap text-[14px] font-medium text-[var(--ink)]">Ask your guide</span>
+      <span className="min-w-0 truncate text-[12.5px] text-[var(--ink-2)]">{b.exhibitor.shortName} · {b.id.replace("H35-", "")}</span>
+      {!member && <Lock size={14} className="shrink-0 text-[var(--brand)]" aria-label="For JazzHQ members" />}
     </button>
   );
 }
 
-const Item = ({ k, label }: { k: string[]; label: string }) => (
-  <span className="flex items-center gap-1.5"><span className="flex gap-0.5">{k.map((x) => <span key={x} className="kbd">{x}</span>)}</span><span>{label}</span></span>
-);
-
-function Hints() {
-  const [show, setShow] = useState(true);
-  useEffect(() => {
-    const t = setTimeout(() => setShow(false), 22000);
-    return () => clearTimeout(t);
-  }, []);
-  if (!show) return null;
+/** Phones only: the guide's words, shown above the prompt because the guide itself may be off the narrow screen. */
+function Said() {
+  const say = useNav((s) => s.say);
+  const hidden = useNav((s) => !!s.selectedId || !!s.guide || !!s.panel);
+  if (!say || hidden) return null;
   return (
-    <div className="surface fade pointer-events-auto flex items-center gap-4 rounded-xl py-2 pl-3.5 pr-1.5 text-[12px] text-[var(--ink-2)] max-lg:hidden">
-      <Item k={["W", "A", "S", "D"]} label="Move" />
-      <Item k={["Shift"]} label="Run" />
-      <Item k={["Drag"]} label="Look" />
-      <Item k={["E"]} label="Meet" />
-      <button aria-label="Hide controls" className="icon-btn !size-8" onClick={() => setShow(false)}><X size={14} /></button>
+    <p key={say} role="status" className="surface rise max-w-[300px] rounded-2xl px-3.5 py-2.5 text-[13px] font-medium leading-snug text-[var(--ink)] md:hidden" style={{ animationDuration: ".3s" }}>
+      <span className="mb-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-[var(--brand)]"><i className="size-1.5 rounded-full bg-[var(--brand)]" />JazzHQ Guide</span>
+      {say}
+    </p>
+  );
+}
+
+const PAD = [
+  { rel: 0, key: "W", label: "Walk forward", icon: ArrowUp, area: "col-start-2 row-start-1" },
+  { rel: 3, key: "A", label: "Go left", icon: ArrowLeft, area: "col-start-1 row-start-2" },
+  { rel: 2, key: "S", label: "Walk back", icon: ArrowDown, area: "col-start-2 row-start-2" },
+  { rel: 1, key: "D", label: "Go right", icon: ArrowRight, area: "col-start-3 row-start-2" },
+] as const;
+
+/**
+ * Direction pad. Movement follows the aisles, so there are only four choices and the pad shows
+ * which of them are open from where the visitor stands. Large arrows on touch, key caps on desktop.
+ */
+function Pad({ touch }: { touch: boolean }) {
+  const ways = useNav((s) => s.ways);
+  const press = (rel: number) => (e: React.PointerEvent) => { e.preventDefault(); live.pad = rel; };
+  const release = () => { live.pad = -1; };
+  useEffect(() => () => { live.pad = -1; }, []);
+  return (
+    <div className={`pointer-events-auto ${touch ? "" : "surface rounded-2xl p-2.5"}`}>
+      <div className={`grid grid-cols-3 ${touch ? "gap-2" : "gap-1"}`} role="group" aria-label="Movement">
+        {PAD.map(({ rel, key, label, icon: Icon, area }) => {
+          const open = (ways & (1 << rel)) !== 0;
+          return (
+            <button key={key} aria-label={label} aria-disabled={!open} onPointerDown={press(rel)} onPointerUp={release} onPointerLeave={release} onPointerCancel={release} onContextMenu={(e) => e.preventDefault()}
+              className={`pad-btn ${area} ${touch ? "size-[58px] rounded-2xl" : "size-10 rounded-lg"} ${open ? "" : "pad-off"}`}>
+              {touch ? <Icon size={24} strokeWidth={2.4} /> : <span className="font-mono text-[13px] font-semibold">{key}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {!touch && <p className="mt-2 text-center text-[11.5px] leading-tight text-[var(--ink-2)]">Follow the aisles · <span className="kbd !h-[18px] !min-w-[18px] !text-[10px]">E</span> ask your guide<br />Hold <span className="kbd !h-[18px] !text-[10px]">Shift</span> to run · click floor to walk</p>}
     </div>
   );
 }
 
-function CameraControls() {
-  const zoom = (f: number) => (live.cam.dist = Math.min(16, Math.max(3.2, live.cam.dist * f)));
+/** A running figure. Lucide has no runner, so this is a small drawing of our own in the same line style. */
+const Runner = ({ size }: { size: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <circle cx="15.5" cy="4.5" r="1.8" fill="currentColor" stroke="none" />
+    <path d="M6.5 9.5 10.5 8l3.5 1.5 2 3 3 .5" />
+    <path d="M14 9.5 11.5 14l3 2.5.5 5" />
+    <path d="M11.5 14 9 17l-4.5.5" />
+  </svg>
+);
+
+/** Run mode. A tap toggles it; on a keyboard, holding Shift does the same for as long as it is held. */
+function RunButton({ touch }: { touch: boolean }) {
+  const on = useNav((s) => s.run);
+  const running = useNav((s) => s.running);
   return (
-    <div className="surface pointer-events-auto flex flex-col rounded-xl p-0.5 max-md:hidden">
-      <button aria-label="Zoom in" className="icon-btn !size-10" onClick={() => zoom(0.8)}><Plus size={17} /></button>
-      <button aria-label="Zoom out" className="icon-btn !size-10" onClick={() => zoom(1.25)}><Minus size={17} /></button>
-      <button aria-label="Reset camera" className="icon-btn !size-10" onClick={() => { live.cam.dist = 6.4; live.cam.pitch = 0.3; live.cam.yaw = live.player.heading + Math.PI; }}><RotateCcw size={15} /></button>
+    <button aria-pressed={on} aria-label={running ? "Running. Switch to walking" : "Run"} onClick={() => useNav.getState().set({ run: !on })}
+      className={`run-btn pointer-events-auto ${running ? "run-on" : ""} ${touch ? "h-[58px] w-[64px] rounded-2xl" : "h-[58px] w-[68px] rounded-xl"}`}>
+      <Runner size={touch ? 22 : 20} />
+      <span className="text-[11px] font-semibold leading-none">{running ? "Running" : "Run"}</span>
+    </button>
+  );
+}
+
+/** Top centre: where the visitor is being walked to, with a way to stop. */
+function Destination() {
+  const route = useNav((s) => s.route);
+  const notice = useNav((s) => s.notice);
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => useNav.getState().set({ notice: null }), 4500);
+    return () => clearTimeout(t);
+  }, [notice]);
+  if (!route && !notice) return null;
+  const booth = boothById(route?.destId ?? null);
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-[68px] z-10 flex flex-col items-center gap-2 px-3 min-[1380px]:top-5" aria-live="polite">
+      {route && (
+        <div className="surface rise pointer-events-auto flex h-12 max-w-full items-center gap-2.5 rounded-full pl-4 pr-1.5" style={{ animationDuration: ".3s" }}>
+          <Navigation size={15} className="shrink-0 text-[var(--brand)]" fill="currentColor" />
+          <span className="min-w-0 truncate text-[14px] text-[var(--ink)]"><span className="text-[var(--ink-2)]">Walking to </span><span className="font-semibold">{route.label}</span>{booth && <span className="ml-1.5 font-mono text-[12px] text-[var(--ink-2)]">{booth.id.replace("H35-", "")}</span>}</span>
+          <button className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[var(--ink)] px-3.5 text-[13px] font-semibold text-white" onClick={() => cancelRoute()}><X size={14} />Cancel</button>
+        </div>
+      )}
+      {notice && <p className="surface rise pointer-events-auto rounded-full px-4 py-2 text-[13px] text-[var(--ink)]" role="status">{notice}</p>}
     </div>
   );
 }
@@ -171,9 +206,11 @@ export function Hud() {
   const view = useNav((s) => s.view);
   const count = useNav((s) => s.shortlist.length);
   const panel = useNav((s) => s.panel);
-  const busy = useNav((s) => !!s.selectedId || !!s.guide || !!s.personId);
+  const busy = useNav((s) => !!s.selectedId || !!s.guide);
   const { set } = useNav.getState();
   // The HUD only renders after the visitor has entered, so reading the device here cannot cause a hydration mismatch.
+  const [mapOpen, setMapOpen] = useState(true);
+  const routing = useNav((s) => !!s.route || !!s.notice);
   const [touch] = useState(() => typeof window !== "undefined" && (window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768));
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -221,26 +258,24 @@ export function Hud() {
 
       {view === "3d" && (
         <>
-          <div className={`absolute bottom-0 left-0 p-3 md:p-5 ${touch ? "max-md:top-[64px] max-md:bottom-auto" : ""}`}>
-            {!(touch && (busy || panel)) && <MiniMap width={touch ? 76 : 148} compact={touch} />}
+          <Destination />
+          <div className={`absolute bottom-0 left-0 p-3 md:p-5 ${touch ? `max-md:bottom-auto ${routing ? "max-md:top-[122px]" : "max-md:top-[64px]"}` : ""}`}>
+            {touch ? (
+              !(busy || panel) && (mapOpen ? (
+                <div className="relative">
+                  <MiniMap width={76} compact />
+                  <button aria-label="Hide mini-map" className="surface pointer-events-auto absolute -right-3 -top-2 grid size-7 place-items-center rounded-full" onClick={() => setMapOpen(false)}><X size={13} /></button>
+                </div>
+              ) : (
+                <button aria-label="Show mini-map" className="surface pointer-events-auto grid size-11 place-items-center rounded-xl" onClick={() => setMapOpen(true)}><Compass size={18} /></button>
+              ))
+            ) : <>{JOURNEY_ON && <EventJourney touch={false} />}<MiniMap width={148} /></>}
           </div>
-          <div className={`absolute inset-x-0 flex justify-center px-3 ${touch ? "bottom-[190px]" : "bottom-6"} ${busy ? "md:pr-[420px]" : ""}`}><Prompt /></div>
-          <div className="absolute bottom-0 right-0 flex items-end gap-2.5 p-5 max-md:hidden">{!busy && <><Hints /><CameraControls /></>}</div>
-          {touch && !busy && panel === null && (
-            <div className="pointer-events-auto">
-              <Joystick
-                joystickWrapperStyle={{ left: 10, bottom: 14, width: 160, height: 160 }}
-                joystickBaseStyle={{ width: 104, height: 104, background: "rgba(251,250,247,.5)", border: "1.5px solid rgba(16,24,40,.22)", backdropFilter: "blur(6px)" }}
-                joystickKnobStyle={{ width: 52, height: 52, background: "#fff", boxShadow: "0 4px 14px rgba(16,24,40,.25)" }}
-              />
-              <VirtualButton
-                id="run"
-                label="Run"
-                buttonWrapperStyle={{ right: 22, bottom: 42, width: 68, height: 68, background: "rgba(251,250,247,.5)", border: "1.5px solid rgba(16,24,40,.22)" }}
-                buttonCapStyle={{ width: 50, height: 50, background: "#131315", color: "#fff", fontSize: 12, fontWeight: 600 }}
-              />
-            </div>
-          )}
+          {JOURNEY_ON && touch && !(busy || panel) && <div className={`absolute right-3 md:hidden ${routing ? "top-[122px]" : "top-[64px]"}`}><EventJourney touch /></div>}
+          <div className={`absolute inset-x-0 flex justify-center px-3 ${touch ? "bottom-[156px]" : "bottom-6"} ${busy ? "md:pr-[420px]" : ""}`}><div className="flex max-w-full flex-col items-center gap-2"><Said /><Prompt /></div></div>
+          {/* achievement note: above the prompt on desktop; on a phone at the top, clear of the bottom sheet */}
+          {JOURNEY_ON && <div className={`absolute z-40 flex px-3 max-md:right-0 max-md:justify-end ${routing ? "max-md:top-[172px]" : "max-md:top-[114px]"} md:inset-x-0 md:bottom-[84px] md:justify-center ${busy ? "md:pr-[420px]" : ""}`}><JourneyToast /></div>}
+          {!busy && panel === null && <div className={`absolute bottom-0 right-0 flex items-end gap-2 ${touch ? "p-4" : "p-5"}`}><RunButton touch={touch} /><Pad touch={touch} /></div>}
         </>
       )}
     </div>

@@ -37,7 +37,7 @@ export function Landing() {
           Talk before you walk.
         </h1>
         <p className="rise mt-6 max-w-[34ch] text-[17px] leading-[1.45] text-[var(--ink-2)] md:text-[19px]" style={{ animationDelay: ".2s" }}>
-          Walk the hall from your desk. Meet {exhibitors.length} exhibitors and ask their AI guides your questions before you get to Dubai.
+          Walk the hall from your desk. Meet {exhibitors.length} exhibitors and ask your JazzHQ guide about them before you get to Dubai.
         </p>
         <dl className="rise mt-7 flex gap-8 text-[14px] text-[var(--ink)]" style={{ animationDelay: ".26s" }}>
           <div><dt className="eyebrow">Dates</dt><dd className="mt-1 font-medium">{event.dates}</dd></div>

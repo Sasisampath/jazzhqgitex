@@ -10,7 +10,7 @@ import { Hall } from "./Hall";
 import { Booths } from "./Booths";
 import { Player } from "./Player";
 import { Visitors } from "./Visitors";
-import { Roamers } from "./Roamers";
+import { Companion } from "./Companion";
 import { CameraRig } from "./CameraRig";
 import { preloadCharacters } from "./Character";
 
@@ -76,8 +76,8 @@ export default function Experience() {
             <Player />
           </KeyboardControls>
           <CameraRig />
-          <Roamers lite={lite} />
         </Physics>
+        <Companion />
         <Visitors count={lite ? 7 : 18} />
         <Ready />
       </Suspense>

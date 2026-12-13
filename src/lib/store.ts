@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import type { Member } from "./adapters/auth";
+import type { Dir, P } from "./nav";
 
-export type Panel = null | "search" | "shortlist" | "join" | "profile" | "claim" | "avatar" | "people";
-export type AfterJoin = null | "research" | "search" | "avatar" | "person" | "directory";
+export type Panel = null | "search" | "shortlist" | "join" | "profile" | "claim" | "avatar";
+export type AfterJoin = null | "research" | "search" | "avatar";
 export type GuideStage = null | "disclaimer" | "chat";
 
 type State = {
@@ -20,26 +21,30 @@ type State = {
   avatar: number;
   /** avatar and display name chosen in the picker, applied once the visitor is a member */
   pending: null | { avatar: number; name: string };
-  /** founder / people view of the selected exhibitor */
-  person: boolean;
-  /** guide character the visitor is standing next to (booth id) */
-  nearGuide: string | null;
-  /** People of GITEX directory profile that is open (id from directory.ts) */
-  personId: string | null;
-  /** roaming character the visitor is standing next to (roamer id) */
-  nearRoamer: string | null;
   /** where the visitor was, and what was open, when onboarding started */
-  resume: null | { x: number; z: number; selectedId: string | null; person: boolean; personId: string | null };
+  resume: null | { x: number; z: number; selectedId: string | null };
   shortlist: string[];
   accepted: Record<string, string>; // exhibitorId -> ISO time of disclaimer acceptance (session only)
   claims: Record<string, "pending-review">;
   category: string | null;
+  /** automatic walk in progress (the way-points live in `live.route`) */
+  route: null | { destId: string | null; label: string };
+  /** short status line under the destination bar, e.g. an unreachable destination */
+  notice: string | null;
+  /** which of forward, right, back, left are open from where the visitor stands (bit 0..3) */
+  ways: number;
+  /** running mode chosen with the Run button; walking is the default */
+  run: boolean;
+  /** running mode in effect right now: the Run button, or Shift held */
+  running: boolean;
+  /** what the JazzHQ companion is saying right now, if anything */
+  say: string | null;
   set: (p: Partial<State>) => void;
   enter: () => void;
   select: (id: string | null) => void;
   research: () => void;
-  openPerson: (id: string) => void;
-  openDirectory: (id: string) => void;
+  /** "Ask your guide" beside a stand: open its company profile, then the guide conversation */
+  ask: (id: string) => void;
   requestJoin: (after: AfterJoin) => void;
   completeJoin: (member: Member) => void;
   toggleShortlist: (id: string) => void;
@@ -59,27 +64,27 @@ export const useNav = create<State>((set, get) => ({
   member: null,
   avatar: DEFAULT_AVATAR,
   pending: null,
-  person: false,
-  nearGuide: null,
-  personId: null,
-  nearRoamer: null,
   resume: null,
   shortlist: [],
   accepted: {},
   claims: {},
   category: null,
+  route: null,
+  notice: null,
+  ways: 1,
+  run: false,
+  running: false,
+  say: null,
   set: (p) => set(p),
   enter: () => {
     if (get().phase !== "landing") return;
-    set({ phase: "entering" });
+    set({ phase: "entering", run: false, running: false });
     setTimeout(() => set({ phase: "explore" }), 2400);
   },
-  select: (id) => set({ selectedId: id, personId: null, guide: null, person: false, panel: id ? null : get().panel }),
-  openPerson: (id) => set({ selectedId: id, personId: null, guide: null, person: true, panel: null }),
-  openDirectory: (id) => set({ personId: id, selectedId: null, guide: null, person: false, panel: null }),
+  select: (id) => set({ selectedId: id, guide: null, panel: id ? null : get().panel }),
   requestJoin: (after) => {
     const s = get();
-    set({ panel: "join", afterJoin: after, resume: { x: live.player.x, z: live.player.z, selectedId: s.selectedId, person: s.person, personId: s.personId } });
+    set({ panel: "join", afterJoin: after, resume: { x: live.player.x, z: live.player.z, selectedId: s.selectedId } });
   },
   completeJoin: (member) => {
     const s = get();
@@ -92,8 +97,6 @@ export const useNav = create<State>((set, get) => ({
       pending: null,
       resume: null,
       selectedId: r ? r.selectedId : s.selectedId,
-      person: r ? r.person : s.person,
-      personId: r ? r.personId : s.personId,
       panel: s.afterJoin === "search" ? "search" : null,
       afterJoin: null,
     });
@@ -104,6 +107,13 @@ export const useNav = create<State>((set, get) => ({
     if (!s.selectedId) return;
     if (!s.member) return s.requestJoin("research");
     set({ guide: s.accepted[s.selectedId] ? "chat" : "disclaimer", panel: null });
+  },
+  ask: (id) => {
+    const s = get();
+    // One step for everyone: the stand becomes the context, then members reach the guide and guests
+    // are offered membership with that stand kept, so joining lands them in the same conversation.
+    if (s.selectedId !== id || s.guide) s.select(id);
+    get().research();
   },
   toggleShortlist: (id) => {
     const s = get();
@@ -118,11 +128,22 @@ export const live = {
   cam: { yaw: Math.PI, pitch: 0.32, dist: 6.5 },
   interact: 0, // incremented by the E key / prompt tap
   teleport: null as null | [number, number],
-  /** click-to-walk destination on the hall floor */
-  walkTo: null as null | [number, number],
+  /** counts teleports, so followers know to jump with the visitor rather than walk after them */
+  warp: 0,
+  /** where the JazzHQ companion is drawn (for the mini-map) */
+  companion: { x: 0, z: 0 },
+  /** which way the visitor and the camera face along the aisles (see nav.ts Dir) */
+  facing: 0 as Dir,
+  /** horizontal look-around offset in radians, only while standing still */
+  look: 0,
+  moving: false,
+  /** how fast the visitor is being moved (m/s, 0 when standing) and whether that is a run; the companion matches it */
+  pace: { speed: 0, running: false },
+  /** on-screen direction pad: 0 forward, 1 right, 2 back, 3 left, -1 released */
+  pad: -1,
+  /** active automatic walk */
+  route: null as null | { pts: P[]; i: number; dest: { id: string | null; label: string; face: Dir | null }; progress: number; tick: number },
   body: null as null | { handle: number },
-  /** simulated positions of the roaming characters; never a real person's location */
-  roamers: [] as { id: string; x: number; z: number }[],
 };
 
 // Test hook for local QA scripts only.
